@@ -458,7 +458,9 @@ function createSantaFaceTexture(imgUrl) {
   texture.colorSpace = THREE.SRGBColorSpace;
 
   const img = new Image();
-  img.crossOrigin = 'anonymous';
+  if (/^https?:\/\//i.test(imgUrl) && !imgUrl.startsWith(window.location.origin)) {
+    img.crossOrigin = 'anonymous';
+  }
   img.onload = () => {
     ctx.clearRect(0, 0, size, size);
 
@@ -519,7 +521,9 @@ function createHeartPhotoTexture(imgUrl, maxAnisotropy) {
   texture.anisotropy = Math.min(8, maxAnisotropy || 4);
 
   const img = new Image();
-  img.crossOrigin = 'anonymous';
+  if (/^https?:\/\//i.test(imgUrl) && !imgUrl.startsWith(window.location.origin)) {
+    img.crossOrigin = 'anonymous';
+  }
   img.onload = () => {
     ctx.clearRect(0, 0, size, size);
 
@@ -578,49 +582,57 @@ function createPolaroidTexture(imgUrl, maxAnisotropy, onLoaded) {
   const drawFrameBase = () => {
     ctx.fillStyle = '#fffef9';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    // Viền vàng mảnh bên trong khung ảnh
     ctx.strokeStyle = 'rgba(214, 174, 98, 0.72)';
     ctx.lineWidth = 6;
     ctx.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
   };
 
   drawFrameBase();
-  ctx.fillStyle = '#dcebf7';
+  ctx.fillStyle = '#d8e6f3';
   ctx.fillRect(24, 26, 352, 374);
+  ctx.fillStyle = '#8aa8c7';
+  ctx.font = '600 44px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('❄', canvas.width / 2, 213);
+  ctx.textBaseline = 'alphabetic';
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = Math.min(8, maxAnisotropy || 4);
 
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => {
+  let rendered = false;
+  let retries = 0;
+
+  const paintImage = (img) => {
+    if (rendered || !img.naturalWidth || !img.naturalHeight) return;
+    rendered = true;
+
     drawFrameBase();
     const padX = 24;
     const padY = 26;
     const boxW = 352;
     const boxH = 374;
 
-    const imgRatio = img.width / img.height;
+    const imgRatio = img.naturalWidth / img.naturalHeight;
     const boxRatio = boxW / boxH;
     let sx = 0;
     let sy = 0;
-    let sw = img.width;
-    let sh = img.height;
+    let sw = img.naturalWidth;
+    let sh = img.naturalHeight;
 
     if (imgRatio > boxRatio) {
-      sw = img.height * boxRatio;
-      sx = (img.width - sw) / 2;
+      sw = img.naturalHeight * boxRatio;
+      sx = (img.naturalWidth - sw) / 2;
     } else {
-      sh = img.width / boxRatio;
-      sy = (img.height - sh) * 0.28;
+      sh = img.naturalWidth / boxRatio;
+      sy = (img.naturalHeight - sh) * 0.28;
     }
 
     ctx.save();
     ctx.beginPath();
     traceRoundedRect(ctx, padX, padY, boxW, boxH, 8);
     ctx.clip();
-    // Tăng nhẹ độ trong & sáng của ảnh để nổi bật rực rỡ trên cây thông đêm
     ctx.filter = 'brightness(1.06) contrast(1.04) saturate(1.05)';
     ctx.drawImage(img, sx, sy, sw, sh, padX, padY, boxW, boxH);
     ctx.filter = 'none';
@@ -640,8 +652,38 @@ function createPolaroidTexture(imgUrl, maxAnisotropy, onLoaded) {
     texture.needsUpdate = true;
     if (onLoaded) onLoaded();
   };
-  img.src = imgUrl;
 
+  const loadAttempt = () => {
+    const img = new Image();
+    if (/^https?:\/\//i.test(imgUrl) && !imgUrl.startsWith(window.location.origin)) {
+      img.crossOrigin = 'anonymous';
+    }
+
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img
+          .decode()
+          .then(() => paintImage(img))
+          .catch(() => paintImage(img));
+      } else {
+        paintImage(img);
+      }
+    };
+
+    img.onerror = () => {
+      if (retries < 2) {
+        retries += 1;
+        window.setTimeout(loadAttempt, 650 * retries);
+      }
+    };
+
+    img.src = imgUrl;
+    if (img.complete && img.naturalWidth > 0) {
+      paintImage(img);
+    }
+  };
+
+  loadAttempt();
   return texture;
 }
 

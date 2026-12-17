@@ -42,7 +42,24 @@ export default function App() {
 
   useEffect(() => {
     audioPlayer.configure(CONFIG.music);
+
+    // Tải ngầm toàn bộ ảnh cây thông & mặt ông già Noel ngay từ lúc ở màn hình khóa
+    // để khi mở khóa xong là mọi khung ảnh hiện lên ngay lập tức
+    let cancelled = false;
+    const urls = [...(CONFIG.images || []), CONFIG.santaSleigh?.faceImage].filter(Boolean);
+    let cursor = 0;
+    const preloadNextBatch = () => {
+      if (cancelled || cursor >= urls.length) return;
+      const url = urls[cursor++];
+      const img = new Image();
+      img.onload = preloadNextBatch;
+      img.onerror = preloadNextBatch;
+      img.src = url;
+    };
+    for (let w = 0; w < 4; w++) preloadNextBatch();
+
     return () => {
+      cancelled = true;
       audioPlayer.pause();
       if (wishTimerRef.current) clearTimeout(wishTimerRef.current);
       if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
