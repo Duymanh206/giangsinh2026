@@ -420,6 +420,153 @@ function traceRoundedRect(ctx, x, y, w, h, r) {
 }
 
 /**
+ * Tạo texture khuôn mặt của bạn ghép lên Ông già Noel:
+ * Bo tròn viền lông trắng mịn + đội mũ Noel nhỏ xinh, luôn sáng rõ trên bầu trời đêm.
+ */
+function createSantaFaceTexture(imgUrl) {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const cx = size / 2;
+  const cy = size * 0.57;
+  const radius = size * 0.31;
+
+  const drawOverlay = () => {
+    ctx.save();
+    ctx.fillStyle = '#d61e32';
+    ctx.beginPath();
+    ctx.moveTo(cx - radius * 0.96, cy - radius * 0.55);
+    ctx.quadraticCurveTo(cx - radius * 0.2, cy - radius * 1.65, cx + radius * 0.82, cy - radius * 1.15);
+    ctx.quadraticCurveTo(cx + radius * 0.88, cy - radius * 0.78, cx + radius * 0.96, cy - radius * 0.55);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    traceRoundedRect(ctx, cx - radius * 1.02, cy - radius * 0.72, radius * 2.04, radius * 0.3, 16);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx + radius * 0.88, cy - radius * 1.12, radius * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    ctx.clearRect(0, 0, size, size);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.94)';
+    ctx.shadowColor = 'rgba(255, 224, 140, 0.85)';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.clip();
+
+    const s = Math.min(img.width, img.height) * 0.78;
+    const sx = (img.width - s) / 2;
+    const sy = Math.max(0, (img.height - s) * 0.36);
+    ctx.filter = 'brightness(1.1) contrast(1.04)';
+    ctx.drawImage(img, sx, sy, s, s, cx - radius, cy - radius, radius * 2, radius * 2);
+    ctx.filter = 'none';
+    ctx.restore();
+
+    drawOverlay();
+    texture.needsUpdate = true;
+  };
+  img.src = imgUrl;
+
+  return texture;
+}
+
+/**
+ * Tạo texture khung ảnh hình TRÁI TIM phát sáng hồng-vàng cho ảnh "Anh & Em nắm tay"
+ */
+function createHeartPhotoTexture(imgUrl, maxAnisotropy) {
+  const size = 440;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  const traceHeart = (scale = 1, offsetY = 0) => {
+    const cx = size / 2;
+    const cy = size * 0.45 + offsetY;
+    const w = 178 * scale;
+    const h = 168 * scale;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + h * 0.82);
+    ctx.bezierCurveTo(cx - w * 1.12, cy + h * 0.25, cx - w * 0.96, cy - h * 0.72, cx, cy - h * 0.22);
+    ctx.bezierCurveTo(cx + w * 0.96, cy - h * 0.72, cx + w * 1.12, cy + h * 0.25, cx, cy + h * 0.82);
+    ctx.closePath();
+  };
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = Math.min(8, maxAnisotropy || 4);
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    ctx.clearRect(0, 0, size, size);
+
+    ctx.save();
+    traceHeart(1.06, 0);
+    ctx.fillStyle = 'rgba(255, 224, 165, 0.95)';
+    ctx.shadowColor = 'rgba(255, 130, 175, 0.92)';
+    ctx.shadowBlur = 24;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    traceHeart(0.95, 0);
+    ctx.clip();
+
+    const imgRatio = img.width / img.height;
+    let sx = 0;
+    let sy = 0;
+    let sw = img.width;
+    let sh = img.height;
+    if (imgRatio > 1) {
+      sw = img.height;
+      sx = (img.width - sw) / 2;
+    } else {
+      sh = img.width;
+      sy = (img.height - sh) * 0.35;
+    }
+    ctx.filter = 'brightness(1.08) contrast(1.04) saturate(1.06)';
+    ctx.drawImage(img, sx, sy, sw, sh, 40, 42, 360, 356);
+    ctx.filter = 'none';
+    ctx.restore();
+
+    ctx.save();
+    traceHeart(0.955, 0);
+    ctx.strokeStyle = '#ffe59c';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.restore();
+
+    texture.needsUpdate = true;
+  };
+  img.src = imgUrl;
+
+  return texture;
+}
+
+/**
  * Tạo texture khung ảnh Polaroid sáng rõ, viền trắng tinh tế + cắt ảnh tỉ lệ cover sắc nét
  */
 function createPolaroidTexture(imgUrl, maxAnisotropy, onLoaded) {
@@ -2024,7 +2171,7 @@ function createReindeer(isRudolph = false) {
 /**
  * Tạo tổ hợp Ông già Noel & Cỗ xe tuần lộc 3D cỡ lớn rõ nét (hướng bay theo trục +Z)
  */
-function createSantaSleighEnsemble(scale = 2.25) {
+function createSantaSleighEnsemble(scale = 2.25, faceImage = null) {
   const root = new THREE.Group();
 
   const sleighRedMat = new THREE.MeshStandardMaterial({
@@ -2229,6 +2376,23 @@ function createSantaSleighEnsemble(scale = 2.25) {
   const pomPom = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 12), whiteFurMat);
   pomPom.position.set(0, 1.91, -0.02);
   santa.add(pomPom);
+
+  // Dán ảnh khuôn mặt thật của bạn lên đầu Ông già Noel (Sprite luôn sáng rõ & luôn hướng về người xem)
+  if (faceImage) {
+    const faceTex = createSantaFaceTexture(faceImage);
+    const faceSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: faceTex,
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      })
+    );
+    faceSprite.position.set(0, 1.56, 0.24);
+    faceSprite.scale.set(0.68, 0.68, 1);
+    santa.add(faceSprite);
+  }
 
   // Tay trái cầm dây cương vàng
   const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.3, 6, 10), sleighRedMat);
@@ -2485,6 +2649,7 @@ export class ChristmasSceneController {
   constructor(container, options = {}) {
     this.container = container;
     this.images = options.images || [];
+    this.holdHandsImage = options.holdHandsImage || null;
     this.santaConfig = options.santaSleigh || {
       enabled: true,
       scale: 1.65,
@@ -3513,6 +3678,11 @@ export class ChristmasSceneController {
     this.penguin.group.rotation.y = -0.45;
     this.scene.add(this.penguin.group);
 
+    // 4D. Khung ảnh trái tim phát sáng "Anh & Em nắm tay" đặt cạnh gốc cây thông & người tuyết
+    if (this.holdHandsImage) {
+      this._buildHoldHandsHeartFrame();
+    }
+
     // 5. Biển chỉ dẫn gỗ phủ tuyết ("North Pole" / "Merry Christmas ♥")
     const signpost = createWoodenSignpost();
     signpost.position.set(4.5, 0, 2.15);
@@ -3582,11 +3752,87 @@ export class ChristmasSceneController {
    * - Chỉ đổi hướng bay khi cỗ xe đã bay ra ngoài mép màn hình
    * - Khóa chặt trục rotation.x = 0, nghiêng rotation.z tối đa ±0.04 rad
    */
+  _buildHoldHandsHeartFrame() {
+    const maxAnisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    const heartTex = createHeartPhotoTexture(this.holdHandsImage, maxAnisotropy);
+
+    const group = new THREE.Group();
+    group.position.set(1.55, 0, 2.55);
+    group.rotation.y = -0.22;
+
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b3e1f, roughness: 0.8 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 14), woodMat);
+    base.position.y = 0.07;
+    base.castShadow = true;
+    group.add(base);
+
+    const standStem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.36, 10), woodMat);
+    standStem.position.y = 0.28;
+    group.add(standStem);
+
+    const heartMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.95, 0.95),
+      new THREE.MeshBasicMaterial({
+        map: heartTex,
+        transparent: true,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      })
+    );
+    heartMesh.position.set(0, 0.82, 0.02);
+    heartMesh.userData = {
+      interactiveType: 'snowman',
+      rootGroup: group,
+    };
+    group.add(heartMesh);
+    this.interactiveTargets.push(heartMesh);
+
+    const heartGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createGlowTexture(
+          'rgba(255, 195, 215, 0.72)',
+          'rgba(255, 195, 125, 0.32)',
+          'rgba(255, 130, 170, 0)'
+        ),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    heartGlow.position.set(0, 0.82, -0.04);
+    heartGlow.scale.set(1.55, 1.55, 1);
+    group.add(heartGlow);
+
+    const miniHearts = [];
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.032, 8, 8),
+        new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0xff85a8 : 0xffdf80,
+          transparent: true,
+          opacity: 0.85,
+          toneMapped: false,
+        })
+      );
+      group.add(m);
+      miniHearts.push({
+        mesh: m,
+        age: (i / 6) * 2.6,
+        life: 2.6,
+        angle: (i / 6) * Math.PI * 2,
+        phase: i * 1.1,
+      });
+    }
+
+    this.scene.add(group);
+    this.holdHandsHeart = { group, heartMesh, heartGlow, miniHearts };
+  }
+
   _buildSantaSleigh() {
     if (!this.santaConfig?.enabled) return;
 
     const scale = this.santaConfig.scale ?? 1.65;
-    this.santaEnsemble = createSantaSleighEnsemble(scale);
+    this.santaEnsemble = createSantaSleighEnsemble(scale, this.santaConfig.faceImage);
 
     this.santaTurnLimit = 19.5;
     this.santaX = -8.5; // Bắt đầu ở cánh trái đang bay ngang qua đỉnh cây thông
@@ -4548,6 +4794,25 @@ export class ChristmasSceneController {
       const fadeIn = THREE.MathUtils.smoothstep(t, 0, 0.25);
       const fadeOut = 1 - THREE.MathUtils.smoothstep(t, 0.55, 1.0);
       p.mat.opacity = fadeIn * fadeOut * 0.42;
+    }
+
+    // Khung ảnh trái tim "Anh & Em nắm tay" nhún nhẹ & tỏa hạt sáng hồng-vàng
+    if (this.holdHandsHeart) {
+      const { heartMesh, heartGlow, miniHearts } = this.holdHandsHeart;
+      heartMesh.position.y = 0.82 + Math.sin(elapsed * 1.8) * 0.025;
+      const gScale = 1.52 + Math.sin(elapsed * 2.2) * 0.1;
+      heartGlow.scale.set(gScale, gScale, 1);
+
+      for (let i = 0; i < miniHearts.length; i++) {
+        const mh = miniHearts[i];
+        mh.age += delta;
+        if (mh.age >= mh.life) mh.age = 0;
+        const t = mh.age / mh.life;
+        const r = 0.34 + t * 0.18;
+        const a = mh.angle + elapsed * 0.6;
+        mh.mesh.position.set(Math.cos(a) * r, 0.55 + t * 0.72, Math.sin(a) * r * 0.5);
+        mh.mesh.material.opacity = (1 - t) * 0.85;
+      }
     }
 
     // Đom đóm / hạt bụi vàng phép thuật bay chậm rãi quanh cây thông, lò sưởi & người tuyết

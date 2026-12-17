@@ -65,6 +65,17 @@ export default function UnlockTransition({ phase }) {
         </svg>
       </div>
 
+      <div className="unlock-heart-badge">
+        <div className="unlock-heart-glow" />
+        <img
+          src={CONFIG.holdHands?.image || CONFIG.avatar}
+          alt="Anh & Em"
+          className="unlock-heart-img"
+        />
+        <span className="unlock-heart-mini unlock-heart-mini--1">♥</span>
+        <span className="unlock-heart-mini unlock-heart-mini--2">♥</span>
+      </div>
+
       <div className="unlock-message">Đang mở món quà Giáng sinh của em... ♥</div>
       <div className="unlock-title">{CONFIG.title}</div>
       <div className="unlock-subtitle">

@@ -1,4 +1,9 @@
-import { discoveredImages, discoveredMusic } from 'virtual:public-assets';
+import {
+  discoveredHoldHands,
+  discoveredImages,
+  discoveredMusic,
+  discoveredSantaFace,
+} from 'virtual:public-assets';
 
 /**
  * ============================================================================
@@ -71,6 +76,15 @@ export const CONFIG = {
     RESOLVED_IMAGES[0] ||
     '/images/1.jpg',
 
+  // Ảnh đặc biệt "Anh & Em nắm tay" (tự động nhận public/images/hold-hands.jpg nếu có)
+  holdHands: {
+    image:
+      discoveredHoldHands ||
+      RESOLVED_IMAGES[0] ||
+      '/images/1.jpg',
+    caption: 'Nắm tay nhau đi qua thật nhiều mùa đông nữa em nhé ♥',
+  },
+
   // Danh sách toàn bộ ảnh treo trên cây thông và hiển thị trong Lightbox
   images: RESOLVED_IMAGES,
 
@@ -111,6 +125,8 @@ export const CONFIG = {
 
   santaSleigh: {
     enabled: true,
+    // Ảnh khuôn mặt của bạn ghép lên Ông già Noel (tự nhận public/images/santa-face.jpg hoặc .png)
+    faceImage: discoveredSantaFace || '/images/santa-face.jpg',
     // Kích thước cân đối cho cả máy tính và điện thoại
     scale: 1.65,
     // Tốc độ bay qua lại hai chiều trên bầu trời (radian/giây)

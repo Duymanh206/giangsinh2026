@@ -32,9 +32,20 @@ function publicAssetsPlugin() {
     },
     load(id) {
       if (id !== resolvedId) return null;
-      const images = scanPublicDir(rootDir, 'images', IMAGE_EXTS);
+      const allImages = scanPublicDir(rootDir, 'images', IMAGE_EXTS);
+      const santaFace =
+        allImages.find((p) => /^\/images\/santa-face\./i.test(p)) || null;
+      const holdHands =
+        allImages.find((p) => /^\/images\/hold-hands\./i.test(p)) || null;
+      const images = allImages.filter((p) => !/^\/images\/santa-face\./i.test(p));
       const music = scanPublicDir(rootDir, 'music', AUDIO_EXTS);
-      return `export const discoveredImages = ${JSON.stringify(images, null, 2)};\nexport const discoveredMusic = ${JSON.stringify(music, null, 2)};\n`;
+
+      return [
+        `export const discoveredImages = ${JSON.stringify(images, null, 2)};`,
+        `export const discoveredSantaFace = ${JSON.stringify(santaFace)};`,
+        `export const discoveredHoldHands = ${JSON.stringify(holdHands)};`,
+        `export const discoveredMusic = ${JSON.stringify(music, null, 2)};`,
+      ].join('\n');
     },
   };
 }

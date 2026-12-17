@@ -34,6 +34,7 @@ export default function ChristmasCanvas({
 
     const controller = new ChristmasSceneController(container, {
       images: CONFIG.images,
+      holdHandsImage: CONFIG.holdHands?.image,
       santaSleigh: CONFIG.santaSleigh,
       onSelectPhoto: (index) => callbacksRef.current.onSelectPhoto(index),
       onOpenLetter: () => callbacksRef.current.onOpenLetter(),

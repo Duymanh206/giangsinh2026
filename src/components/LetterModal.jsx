@@ -204,6 +204,25 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
           onClick={handleRevealAll}
           title={isTyping ? 'Bấm để hiện toàn bộ bức thư' : undefined}
         >
+          {/* Khung ảnh trái tim phát sáng "Anh & Em nắm tay" nổi bật phía trên cùng bức thư */}
+          {CONFIG.holdHands?.image && (
+            <div className="letter-couple-heart-wrap" onClick={(e) => e.stopPropagation()}>
+              <div className="letter-couple-heart-frame">
+                <img
+                  src={CONFIG.holdHands.image}
+                  alt={CONFIG.holdHands.caption || 'Anh & Em ♥'}
+                  className="letter-couple-heart-img"
+                />
+                <span className="letter-mini-heart letter-mini-heart--1" aria-hidden="true">♥</span>
+                <span className="letter-mini-heart letter-mini-heart--2" aria-hidden="true">♥</span>
+                <span className="letter-mini-heart letter-mini-heart--3" aria-hidden="true">✦</span>
+              </div>
+              {CONFIG.holdHands.caption && (
+                <p className="letter-couple-caption">{CONFIG.holdHands.caption}</p>
+              )}
+            </div>
+          )}
+
           {renderedBlocks.map((block, idx) => {
             const isLastRendered = idx === renderedBlocks.length - 1;
             const isFinalClosingLine = idx === paragraphs.length - 1 && !isTyping;

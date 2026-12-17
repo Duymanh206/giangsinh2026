@@ -1947,3 +1947,153 @@ body,
     transform: translate3d(var(--drift), 104vh, 0) rotate(220deg) scale(1);
   }
 }
+
+/* ==========================================================================
+   7. KHUNG ẢNH TRÁI TIM "ANH & EM NẮM TAY" TRONG CHUYỂN CẢNH & BỨC THƯ
+   ========================================================================== */
+
+.unlock-heart-badge {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: star-bloom 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.unlock-heart-glow {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 165, 195, 0.72) 0%,
+    rgba(255, 220, 145, 0.38) 48%,
+    transparent 74%
+  );
+  filter: blur(8px);
+}
+
+.unlock-heart-img {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  object-fit: cover;
+  object-position: center 30%;
+  clip-path: path('M 41 75 C 12 56 2 38 2 22 C 2 10 12 2 23 2 C 31 2 38 7 41 13 C 44 7 51 2 59 2 C 70 2 80 10 80 22 C 80 38 70 56 41 75 Z');
+  filter: brightness(1.08) drop-shadow(0 0 12px rgba(255, 190, 210, 0.85));
+}
+
+.unlock-heart-mini {
+  position: absolute;
+  color: #ff8aa8;
+  font-size: 13px;
+  text-shadow: 0 0 8px rgba(255, 130, 170, 0.85);
+  animation: mini-heart-float 2.2s ease-in-out infinite;
+}
+
+.unlock-heart-mini--1 {
+  top: 2px;
+  left: -8px;
+  animation-delay: 0s;
+}
+
+.unlock-heart-mini--2 {
+  bottom: 8px;
+  right: -10px;
+  color: #ffe08a;
+  animation-delay: 0.7s;
+}
+
+.letter-couple-heart-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.letter-couple-heart-frame {
+  position: relative;
+  width: 108px;
+  height: 102px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 6px 16px rgba(214, 112, 138, 0.34));
+}
+
+.letter-couple-heart-frame::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 185, 205, 0.55) 0%,
+    rgba(255, 224, 145, 0.25) 55%,
+    transparent 76%
+  );
+  pointer-events: none;
+}
+
+.letter-couple-heart-img {
+  position: relative;
+  width: 98px;
+  height: 92px;
+  object-fit: cover;
+  object-position: center 32%;
+  clip-path: path('M 49 86 C 14 64 2 43 2 25 C 2 11 14 2 27 2 C 37 2 45 8 49 15 C 53 8 61 2 71 2 C 84 2 96 11 96 25 C 96 43 84 64 49 86 Z');
+  filter: brightness(1.06) contrast(1.03);
+}
+
+.letter-mini-heart {
+  position: absolute;
+  font-size: 13px;
+  font-style: normal;
+  pointer-events: none;
+  animation: mini-heart-float 2.6s ease-in-out infinite;
+}
+
+.letter-mini-heart--1 {
+  top: 4px;
+  left: -4px;
+  color: #e84b70;
+}
+
+.letter-mini-heart--2 {
+  top: 12px;
+  right: -6px;
+  color: #ff8aa8;
+  animation-delay: 0.8s;
+}
+
+.letter-mini-heart--3 {
+  bottom: 8px;
+  right: 4px;
+  color: #e3a73b;
+  animation-delay: 1.4s;
+}
+
+.letter-couple-caption {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #a93245;
+  text-align: center;
+}
+
+@keyframes mini-heart-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(0.95);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translateY(-6px) scale(1.18);
+    opacity: 1;
+  }
+}
