@@ -1456,35 +1456,56 @@ body,
   }
 
   .hud-love-counter {
-    top: 12px;
-    left: 12px;
-    padding: 7px 11px;
-    border-radius: 13px;
+    top: 10px;
+    left: 10px;
+    padding: 5px 9px;
+    border-radius: 12px;
+    gap: 1px;
   }
 
   .love-counter-row {
-    font-size: 0.74rem;
+    font-size: 0.68rem;
+    gap: 4px;
   }
 
   .love-counter-row--xmas {
-    font-size: 0.68rem;
+    font-size: 0.62rem;
   }
 
   .hud-top-right {
-    top: 12px;
-    right: 12px;
-    gap: 8px;
+    top: 10px;
+    right: 10px;
+    gap: 6px;
   }
 
   .hud-icon-btn {
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .hud-icon-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .snowman-bubble {
+    max-width: min(176px, 50vw);
+    padding: 6px 10px;
+    border-radius: 13px;
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .snowman-bubble-tail {
+    width: 9px;
+    height: 9px;
+    bottom: -5px;
   }
 
   .hud-bottom-hint {
-    bottom: 12px;
-    font-size: 0.72rem;
-    padding: 6px 12px;
+    bottom: 10px;
+    font-size: 0.66rem;
+    padding: 5px 11px;
     max-width: 92vw;
     overflow: hidden;
     text-overflow: ellipsis;

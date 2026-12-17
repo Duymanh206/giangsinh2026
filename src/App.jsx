@@ -61,8 +61,9 @@ export default function App() {
       el.style.pointerEvents = 'none';
       return;
     }
-    const clampedX = Math.max(96, Math.min(window.innerWidth - 96, x));
-    const clampedY = Math.max(66, Math.min(window.innerHeight - 90, y));
+    const marginX = window.innerWidth < 680 ? 78 : 96;
+    const clampedX = Math.max(marginX, Math.min(window.innerWidth - marginX, x));
+    const clampedY = Math.max(76, Math.min(window.innerHeight - 76, y));
     el.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0) translate(-50%, -100%)`;
     el.style.opacity = '';
     el.style.pointerEvents = '';

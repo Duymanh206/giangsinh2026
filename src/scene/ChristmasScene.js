@@ -696,11 +696,11 @@ function createPathLantern(glowTex, withPointLight = false) {
     })
   );
   halo.position.y = 0.8;
-  halo.scale.set(1.55, 1.55, 1);
+  halo.scale.set(1.02, 1.02, 1);
   group.add(halo);
 
   if (withPointLight) {
-    const pt = new THREE.PointLight(0xffc966, 2.2, 8.0, 1.6);
+    const pt = new THREE.PointLight(0xffc966, 0.72, 5.5, 1.8);
     pt.position.y = 0.88;
     group.add(pt);
   }
@@ -987,12 +987,12 @@ function createCozyFireplace() {
   });
   group.add(flameGroup);
 
-  // Hào quang lửa ấm áp
+  // Hào quang lửa ấm dịu mắt
   const fireGlow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: createGlowTexture(
-        'rgba(255, 225, 140, 0.88)',
-        'rgba(255, 115, 25, 0.42)',
+        'rgba(255, 220, 145, 0.72)',
+        'rgba(255, 115, 25, 0.28)',
         'rgba(255, 60, 0, 0)'
       ),
       transparent: true,
@@ -1001,11 +1001,11 @@ function createCozyFireplace() {
     })
   );
   fireGlow.position.set(0, 0.68, 0.25);
-  fireGlow.scale.set(1.7, 1.5, 1);
+  fireGlow.scale.set(1.25, 1.12, 1);
   group.add(fireGlow);
 
-  // Ánh lửa cam vàng hắt nhấp nháy xuống nền tuyết
-  const fireLight = new THREE.PointLight(0xff8c32, 3.8, 10.5, 1.55);
+  // Ánh lửa cam vàng dịu nhẹ hắt xuống nền tuyết (giảm 65% để tuyết không bị chói trắng)
+  const fireLight = new THREE.PointLight(0xff8c32, 1.32, 7.2, 1.75);
   fireLight.position.set(0, 0.82, 0.72);
   group.add(fireLight);
 
@@ -1090,9 +1090,9 @@ function createVintageStreetLamp() {
     roughness: 0.65,
   });
   const warmGlassMat = new THREE.MeshStandardMaterial({
-    color: 0xfff3c4,
-    emissive: 0xffc957,
-    emissiveIntensity: 2.5,
+    color: 0xfff0ba,
+    emissive: 0xffc44d,
+    emissiveIntensity: 1.55,
     roughness: 0.2,
   });
 
@@ -1148,12 +1148,12 @@ function createVintageStreetLamp() {
   finial.position.y = 5.27;
   group.add(finial);
 
-  // Hào quang đèn vàng ấm áp + PointLight tỏa xuống nền tuyết
+  // Hào quang đèn vàng dịu mắt + PointLight ấm nhẹ tỏa xuống nền tuyết
   const lampGlow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: createGlowTexture(
-        'rgba(255, 245, 200, 0.95)',
-        'rgba(255, 200, 90, 0.45)',
+        'rgba(255, 240, 190, 0.75)',
+        'rgba(255, 195, 85, 0.28)',
         'rgba(255, 160, 40, 0)'
       ),
       transparent: true,
@@ -1162,10 +1162,10 @@ function createVintageStreetLamp() {
     })
   );
   lampGlow.position.set(0, 4.6, 0);
-  lampGlow.scale.set(2.8, 2.8, 1);
+  lampGlow.scale.set(1.9, 1.9, 1);
   group.add(lampGlow);
 
-  const lampLight = new THREE.PointLight(0xffcf70, 4.2, 14, 1.45);
+  const lampLight = new THREE.PointLight(0xffcc6e, 1.4, 9.5, 1.7);
   lampLight.position.set(0, 4.5, 0);
   group.add(lampLight);
 
@@ -1429,8 +1429,8 @@ function createReindeer(isRudolph = false) {
     noseHalo.scale.set(1.15, 1.15, 1);
     group.add(noseHalo);
 
-    // Ánh sáng đỏ ấm thật tỏa ra từ mũi tuần lộc đầu đàn
-    const noseLight = new THREE.PointLight(0xff3344, 3.2, 6.5, 1.5);
+    // Ánh sáng đỏ ấm vừa phải tỏa ra từ mũi tuần lộc đầu đàn
+    const noseLight = new THREE.PointLight(0xff3344, 1.8, 5.5, 1.6);
     noseLight.position.set(0, 0.96, 0.95);
     group.add(noseLight);
   } else {
@@ -1881,13 +1881,13 @@ export class ChristmasSceneController {
     this.images = options.images || [];
     this.santaConfig = options.santaSleigh || {
       enabled: true,
-      scale: 2.25,
-      speed: 0.21,
-      spanX: 16.8,
-      centerZ: -8.6,
-      depthZ: 3.4,
-      baseHeight: 8.85,
-      arcHeight: 1.15,
+      scale: 1.65,
+      speed: 0.22,
+      spanX: 11.8,
+      centerZ: -7.6,
+      depthZ: 2.2,
+      baseHeight: 7.55,
+      arcHeight: 0.55,
     };
     this.onSelectPhoto = options.onSelectPhoto || (() => {});
     this.onOpenLetter = options.onOpenLetter || (() => {});
@@ -1943,7 +1943,7 @@ export class ChristmasSceneController {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.92;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.container.appendChild(this.renderer.domElement);
@@ -1956,14 +1956,14 @@ export class ChristmasSceneController {
     const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
     this.envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.3;
+    this.scene.environmentIntensity = 0.2;
     pmremGenerator.dispose();
 
-    const hemiLight = new THREE.HemisphereLight(0x8dbdf0, 0x1a2c47, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0x7aaee6, 0x15243b, 0.52);
     this.scene.add(hemiLight);
 
-    const moonDirLight = new THREE.DirectionalLight(0xdcedff, 1.32);
-    moonDirLight.position.set(9, 14, 10);
+    const moonDirLight = new THREE.DirectionalLight(0xcfe4ff, 0.82);
+    moonDirLight.position.set(8, 13, 10);
     moonDirLight.castShadow = true;
     moonDirLight.shadow.mapSize.set(1024, 1024);
     moonDirLight.shadow.camera.near = 1;
@@ -1975,43 +1975,75 @@ export class ChristmasSceneController {
     moonDirLight.shadow.bias = -0.0005;
     this.scene.add(moonDirLight);
 
-    // Đèn điểm ấm xung quanh cây thông giúp các khung ảnh & cành thông luôn rạng rỡ ở mọi góc nhìn
+    // Đèn điểm ấm dịu quanh tán cây thông (vừa đủ tôn chiều sâu, không làm lóa nền tuyết)
     const warmLightPositions = [
-      [-2.8, 3.8, 4.6, 1.9],
-      [2.8, 3.8, 4.4, 1.7],
-      [0, 3.6, -4.8, 1.6],
+      [-2.8, 3.8, 4.6, 0.65],
+      [2.8, 3.8, 4.4, 0.6],
+      [0, 3.6, -4.8, 0.55],
     ];
     warmLightPositions.forEach(([x, y, z, intensity]) => {
-      const pt = new THREE.PointLight(0xffd68a, intensity, 15, 1.5);
+      const pt = new THREE.PointLight(0xffd488, intensity, 12, 1.7);
       pt.position.set(x, y, z);
       this.scene.add(pt);
     });
+  }
+
+  /**
+   * Tự động tính góc đặt camera & FOV tối ưu cho Điện thoại (dọc), Tablet và Máy tính:
+   * Đảm bảo trọn vẹn ông già Noel, mặt trăng, cây thông, lò sưởi & người tuyết trong 1 khung hình.
+   */
+  _getResponsiveCameraPose(width, height) {
+    const aspect = width / Math.max(height, 1);
+    const isPortraitMobile = aspect < 0.72 || (width < 768 && width < height);
+    const isNarrowTablet = aspect >= 0.72 && aspect < 1.05;
+
+    if (isPortraitMobile) {
+      return {
+        fov: 56,
+        pos: [0.1, 4.75, 20.4],
+        target: [0.1, 3.7, 0],
+        minDistance: 6.2,
+        maxDistance: 27,
+      };
+    }
+    if (isNarrowTablet) {
+      return {
+        fov: 50,
+        pos: [0.15, 4.5, 16.4],
+        target: [0.1, 3.55, 0],
+        minDistance: 5.8,
+        maxDistance: 24,
+      };
+    }
+    return {
+      fov: 45,
+      pos: [0.2, 4.35, 13.8],
+      target: [0.1, 3.55, 0],
+      minDistance: 5.2,
+      maxDistance: 22,
+    };
   }
 
   _initCameraAndControls() {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
     const aspect = width / height;
-    const isPortrait = aspect < 0.85;
+    const pose = this._getResponsiveCameraPose(width, height);
 
-    this.camera = new THREE.PerspectiveCamera(isPortrait ? 54 : 46, aspect, 0.1, 130);
-    this.camera.position.set(
-      isPortrait ? 0.25 : 0.3,
-      isPortrait ? 4.55 : 4.25,
-      isPortrait ? 15.0 : 12.4
-    );
+    this.camera = new THREE.PerspectiveCamera(pose.fov, aspect, 0.1, 135);
+    this.camera.position.set(...pose.pos);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(0.05, 3.05, 0);
+    this.controls.target.set(...pose.target);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
-    this.controls.minDistance = 5.2;
-    this.controls.maxDistance = 19.5;
+    this.controls.minDistance = pose.minDistance;
+    this.controls.maxDistance = pose.maxDistance;
     this.controls.minPolarAngle = 0.32;
     this.controls.maxPolarAngle = Math.PI * 0.485;
     this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.32;
+    this.controls.autoRotateSpeed = 0.28;
     this.controls.update();
 
     this.raycaster = new THREE.Raycaster();
@@ -2019,8 +2051,8 @@ export class ChristmasSceneController {
   }
 
   /**
-   * Selective UnrealBloomPass: threshold 0.92 giữ cho ảnh Polaroid sáng sắc nét không bị lóa,
-   * chỉ làm bừng sáng ngôi sao, đèn LED, ngọn lửa lò sưởi, đèn đường, mũi Rudolph & bụi sao.
+   * Hiệu ứng Bloom dịu nhẹ & sắc nét (threshold cao 1.18, strength nhỏ 0.26):
+   * Chỉ làm tỏa hào quang ấm cho ngôi sao, đèn LED, đèn lồng & mũi tuần lộc, tuyệt đối không nhòe trắng!
    */
   _initPostProcessing() {
     const width = this.container.clientWidth || window.innerWidth;
@@ -2031,9 +2063,9 @@ export class ChristmasSceneController {
       const renderPass = new RenderPass(this.scene, this.camera);
       this.bloomPass = new UnrealBloomPass(
         new THREE.Vector2(width, height),
+        0.26,
         0.42,
-        0.56,
-        0.92
+        1.18
       );
       const outputPass = new OutputPass();
 
@@ -2055,11 +2087,12 @@ export class ChristmasSceneController {
     });
     this.scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    const moonPos = new THREE.Vector3(10.5, 13.0, -24);
+    // Hạ nhẹ vị trí mặt trăng để luôn hiện rõ cùng ông già Noel trên cả màn hình điện thoại dọc
+    const moonPos = new THREE.Vector3(7.2, 9.6, -22);
     const moon = new THREE.Mesh(
-      new THREE.SphereGeometry(2.05, 32, 32),
+      new THREE.SphereGeometry(1.65, 32, 32),
       new THREE.MeshBasicMaterial({
-        color: 0xfff8de,
+        color: 0xfef5d8,
         fog: false,
       })
     );
@@ -2067,8 +2100,8 @@ export class ChristmasSceneController {
     this.scene.add(moon);
 
     const moonHaloTex = createGlowTexture(
-      'rgba(255, 250, 224, 0.92)',
-      'rgba(185, 222, 255, 0.34)',
+      'rgba(255, 248, 218, 0.72)',
+      'rgba(175, 212, 252, 0.24)',
       'rgba(10, 25, 50, 0)'
     );
     const moonHalo = new THREE.Sprite(
@@ -2081,7 +2114,7 @@ export class ChristmasSceneController {
       })
     );
     moonHalo.position.copy(moonPos);
-    moonHalo.scale.set(14.5, 14.5, 1);
+    moonHalo.scale.set(10.5, 10.5, 1);
     this.scene.add(moonHalo);
 
     const starCount = 520;
@@ -2328,55 +2361,54 @@ export class ChristmasSceneController {
     }
     groundGeo.computeVertexNormals();
 
+    // Nền tuyết màu xanh-trắng mùa đông dịu mắt, không bị chói lóa dưới ánh đèn
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0xe6eff9,
-      roughness: 0.7,
-      metalness: 0.08,
+      color: 0xc5daf0,
+      roughness: 0.88,
+      metalness: 0.02,
     });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.receiveShadow = true;
     this.scene.add(ground);
 
-    // Tinh thể tuyết lấp lánh (tập trung thêm quanh lò sưởi, cột đèn cổ điển & gốc cây thông)
-    const glintCount = 680;
+    // Tinh thể tuyết lấp lánh nhẹ nhàng vừa đủ (không rối mắt)
+    const glintCount = 260;
     const glintPos = new Float32Array(glintCount * 3);
     this.glintBaseColors = new Float32Array(glintCount * 3);
     const glintColors = new Float32Array(glintCount * 3);
     this.glintPhases = new Float32Array(glintCount);
 
-    const warmGoldGlint = new THREE.Color(0xfff0be);
-    const fireAmberGlint = new THREE.Color(0xffc980);
-    const iceGlint = new THREE.Color(0xdcf0ff);
+    const warmGoldGlint = new THREE.Color(0xffe7a8);
+    const fireAmberGlint = new THREE.Color(0xffbe73);
+    const iceGlint = new THREE.Color(0xd0e8ff);
 
     for (let i = 0; i < glintCount; i++) {
       let gx;
       let gz;
       let chosenColor;
 
-      if (i < 130) {
-        // Cụm tuyết lấp lánh ấm áp quanh lò sưởi mini (-3.35, 1.55)
-        const r = 0.5 + Math.random() * 3.1;
+      if (i < 55) {
+        const r = 0.5 + Math.random() * 2.8;
         const a = Math.random() * Math.PI * 2;
         gx = -3.35 + Math.cos(a) * r;
-        gz = 1.55 + Math.sin(a) * r;
+        gz = 1.45 + Math.sin(a) * r;
         chosenColor = fireAmberGlint;
-      } else if (i < 240) {
-        // Cụm tuyết lấp lánh ánh vàng quanh cột đèn đường (-3.95, -1.65)
-        const r = 0.4 + Math.random() * 3.4;
+      } else if (i < 105) {
+        const r = 0.4 + Math.random() * 2.8;
         const a = Math.random() * Math.PI * 2;
-        gx = -3.95 + Math.cos(a) * r;
-        gz = -1.65 + Math.sin(a) * r;
+        gx = -4.1 + Math.cos(a) * r;
+        gz = -1.45 + Math.sin(a) * r;
         chosenColor = warmGoldGlint;
       } else {
-        const r = 1.5 + Math.pow(Math.random(), 0.7) * 15.0;
+        const r = 1.6 + Math.pow(Math.random(), 0.72) * 14.0;
         const a = Math.random() * Math.PI * 2;
         gx = Math.cos(a) * r;
         gz = Math.sin(a) * r;
-        chosenColor = r < 5.6 ? warmGoldGlint : iceGlint;
+        chosenColor = r < 5.5 ? warmGoldGlint : iceGlint;
       }
 
       glintPos[i * 3] = gx;
-      glintPos[i * 3 + 1] = this._getHillY(gx, gz) + 0.055;
+      glintPos[i * 3 + 1] = this._getHillY(gx, gz) + 0.05;
       glintPos[i * 3 + 2] = gz;
 
       this.glintBaseColors[i * 3] = chosenColor.r;
@@ -2395,59 +2427,25 @@ export class ChristmasSceneController {
     this.groundSparkles = new THREE.Points(
       glintGeo,
       new THREE.PointsMaterial({
-        size: 0.19,
+        size: 0.14,
         map: createSparkleTexture(),
         vertexColors: true,
         transparent: true,
-        opacity: 0.94,
+        opacity: 0.65,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
     );
     this.scene.add(this.groundSparkles);
 
-    // Rừng thông phủ tuyết dày dặn ôm trọn hai bên trái/phải và hậu cảnh (6 cây gần trung tâm có dây đèn vàng ấm)
+    // Giữ 6 cây thông phụ ở hậu cảnh xa để khung cảnh trung tâm cực kỳ thoáng đãng & có chiều sâu
     const pineConfigs = [
-      // Hàng cây thông gần hai bên trái/phải có gắn dây đèn vàng ấm
-      { angle: 2.82, dist: 8.2, scale: 1.18, lights: true },
-      { angle: 3.38, dist: 8.4, scale: 1.05, lights: true },
-      { angle: 3.92, dist: 8.6, scale: 1.12, lights: true },
-      { angle: 5.56, dist: 8.5, scale: 1.15, lights: true },
-      { angle: 6.08, dist: 8.3, scale: 1.04, lights: true },
-      { angle: 0.24, dist: 8.7, scale: 1.12, lights: true },
-      // Vòng trung cảnh ôm kín hai bên & phía sau
-      { angle: 0.56, dist: 10.8, scale: 1.25 },
-      { angle: 0.94, dist: 11.4, scale: 1.05 },
-      { angle: 1.32, dist: 12.2, scale: 1.35 },
-      { angle: 1.72, dist: 11.6, scale: 1.15 },
-      { angle: 2.1, dist: 10.4, scale: 1.02 },
-      { angle: 2.48, dist: 10.2, scale: 1.28 },
-      { angle: 3.06, dist: 10.6, scale: 1.38 },
-      { angle: 3.64, dist: 10.8, scale: 1.24 },
-      { angle: 4.18, dist: 10.2, scale: 1.14 },
-      { angle: 4.54, dist: 11.0, scale: 1.36 },
-      { angle: 4.92, dist: 10.4, scale: 1.08 },
-      { angle: 5.26, dist: 10.9, scale: 1.3 },
-      { angle: 5.82, dist: 10.6, scale: 1.22 },
-      // Vòng hậu cảnh lớn tạo chiều sâu rừng mùa đông
-      { angle: 0.12, dist: 14.2, scale: 1.52 },
-      { angle: 0.72, dist: 15.2, scale: 1.62 },
-      { angle: 1.18, dist: 15.8, scale: 1.48 },
-      { angle: 1.92, dist: 14.8, scale: 1.56 },
-      { angle: 2.34, dist: 14.5, scale: 1.45 },
-      { angle: 2.74, dist: 13.8, scale: 1.58 },
-      { angle: 3.24, dist: 14.6, scale: 1.65 },
-      { angle: 3.76, dist: 14.2, scale: 1.5 },
-      { angle: 4.04, dist: 15.5, scale: 1.68 },
-      { angle: 4.4, dist: 14.8, scale: 1.55 },
-      { angle: 4.78, dist: 15.2, scale: 1.62 },
-      { angle: 5.12, dist: 14.4, scale: 1.46 },
-      { angle: 5.46, dist: 15.0, scale: 1.6 },
-      { angle: 5.96, dist: 14.5, scale: 1.52 },
-      // Vài cây thông nhỏ xinh xen kẽ bên trái & phải sân
-      { angle: 2.66, dist: 6.8, scale: 0.68 },
-      { angle: 5.88, dist: 6.9, scale: 0.72 },
-      { angle: 3.56, dist: 7.2, scale: 0.76 },
+      { angle: 3.65, dist: 16.5, scale: 1.25, lights: true },
+      { angle: 4.2, dist: 18.8, scale: 1.42 },
+      { angle: 4.78, dist: 17.5, scale: 1.32 },
+      { angle: 5.38, dist: 18.4, scale: 1.45 },
+      { angle: 5.88, dist: 16.2, scale: 1.22, lights: true },
+      { angle: 2.88, dist: 18.0, scale: 1.28 },
     ];
 
     pineConfigs.forEach(({ angle, dist, scale, lights }) => {
@@ -2538,7 +2536,7 @@ export class ChristmasSceneController {
     const starMat = new THREE.MeshStandardMaterial({
       color: 0xfff0a3,
       emissive: 0xffcb38,
-      emissiveIntensity: 2.5,
+      emissiveIntensity: 1.85,
       roughness: 0.15,
       metalness: 0.65,
     });
@@ -2547,8 +2545,8 @@ export class ChristmasSceneController {
     this.treeGroup.add(this.topStar);
 
     const starGlowTex = createGlowTexture(
-      'rgba(255, 250, 200, 1)',
-      'rgba(255, 210, 75, 0.58)',
+      'rgba(255, 248, 200, 0.85)',
+      'rgba(255, 206, 75, 0.36)',
       'rgba(255, 180, 20, 0)'
     );
     this.starGlow = new THREE.Sprite(
@@ -2560,10 +2558,10 @@ export class ChristmasSceneController {
       })
     );
     this.starGlow.position.set(0, 6.28, 0);
-    this.starGlow.scale.set(2.9, 2.9, 1);
+    this.starGlow.scale.set(2.15, 2.15, 1);
     this.treeGroup.add(this.starGlow);
 
-    this.starLight = new THREE.PointLight(0xffd76b, 3.6, 13, 1.4);
+    this.starLight = new THREE.PointLight(0xffd76b, 1.55, 9.5, 1.65);
     this.starLight.position.set(0, 6.32, 0);
     this.treeGroup.add(this.starLight);
 
@@ -2816,45 +2814,44 @@ export class ChristmasSceneController {
   }
 
   /**
-   * Ngôi làng Giáng sinh thu nhỏ ấm cúng: Lò sưởi + Đống củi + Khói ống khói + Cột đèn cổ điển
-   * + Ghế gỗ phủ khăn kẻ sọc đỏ + Đèn lồng lối đi + Hàng rào gỗ mở rộng + Kẹo gậy + Tầm gửi
+   * Góc làng Giáng sinh gọn gàng, thoáng đãng & ấm cúng:
+   * Lò sưởi mini + Đống củi + Khói trắng + Cột đèn cổ điển + Ghế gỗ khăn đỏ + Biển gỗ
+   * + Hàng rào đẩy lùi xa + 2 đèn lồng điểm nhấn + 3 kẹo gậy + 4 cụm tầm gửi
    */
   _buildCozyDecorations() {
     // 1. Lò sưởi mini bằng gạch phủ tuyết có ngọn lửa 3D bập bùng, khói trắng & tất Giáng sinh
     this.fireplace = createCozyFireplace();
-    this.fireplace.group.position.set(-3.35, 0, 1.45);
-    this.fireplace.group.rotation.y = 0.54;
+    this.fireplace.group.position.set(-3.35, 0, 1.35);
+    this.fireplace.group.rotation.y = 0.52;
     this.scene.add(this.fireplace.group);
 
     // 2. Đống củi khô xếp gọn phủ tuyết ngay cạnh lò sưởi
     const firewood = createFirewoodStack();
-    firewood.position.set(-4.65, 0, 1.98);
+    firewood.position.set(-4.6, 0, 1.85);
     firewood.rotation.y = 0.42;
     this.scene.add(firewood);
 
-    // 3. Cột đèn đường cổ điển tỏa ánh vàng ấm + chóp tuyết
+    // 3. Cột đèn đường cổ điển tỏa ánh vàng dịu + chóp tuyết
     this.streetLamp = createVintageStreetLamp();
-    this.streetLamp.group.position.set(-4.1, 0, -1.45);
+    this.streetLamp.group.position.set(-4.2, 0, -1.65);
     this.scene.add(this.streetLamp.group);
 
-    // 4. Chiếc ghế gỗ dài phủ khăn len kẻ sọc đỏ kèm hộp quà nhỏ bên phải gần người tuyết
+    // 4. Chiếc ghế gỗ dài phủ khăn len kẻ sọc đỏ kèm 2 hộp quà nhỏ bên phải gần người tuyết
     const bench = createCozyWoodenBench();
-    bench.position.set(4.55, 0, 0.2);
-    bench.rotation.y = -0.82;
+    bench.position.set(4.55, 0, -0.05);
+    bench.rotation.y = -0.78;
     this.scene.add(bench);
 
     // 5. Biển chỉ dẫn gỗ phủ tuyết ("North Pole" / "Merry Christmas ♥")
     const signpost = createWoodenSignpost();
-    signpost.position.set(4.55, 0, 2.25);
-    signpost.rotation.y = -0.52;
+    signpost.position.set(4.5, 0, 2.15);
+    signpost.rotation.y = -0.5;
     this.scene.add(signpost);
 
-    // 6. Hàng rào gỗ phủ tuyết kéo dài ôm nhẹ hai bên góc sân trước & hậu cảnh
+    // 6. Hàng rào gỗ phủ tuyết đẩy lùi xa hơn để khu vực trung tâm cực kỳ thoáng đãng
     const fenceSpecs = [
-      { x: 5.55, z: -1.85, rotY: -0.62 },
-      { x: 6.25, z: 1.55, rotY: -1.32 },
-      { x: -5.6, z: -0.25, rotY: 1.25 },
-      { x: -5.35, z: 3.15, rotY: 0.72 },
+      { x: 6.9, z: -2.2, rotY: -0.58 },
+      { x: -6.9, z: -1.8, rotY: 0.72 },
     ];
     fenceSpecs.forEach((f) => {
       const fence = createSnowyWoodenFence();
@@ -2863,19 +2860,15 @@ export class ChristmasSceneController {
       this.scene.add(fence);
     });
 
-    // 7. Các đèn lồng Giáng sinh phát ánh vàng ấm đặt dọc lối đi trên nền tuyết
+    // 7. Chỉ giữ 2 đèn lồng nhỏ ấm áp làm điểm nhấn gần lò sưởi và góc phải lối vào
     const lanternGlowTex = createGlowTexture(
-      'rgba(255, 245, 200, 0.95)',
-      'rgba(255, 195, 78, 0.42)',
+      'rgba(255, 240, 190, 0.78)',
+      'rgba(255, 190, 75, 0.28)',
       'rgba(255, 150, 30, 0)'
     );
     const lanternSpecs = [
-      { x: -1.9, z: 3.55, light: true },
-      { x: 1.95, z: 3.55, light: true },
-      { x: -3.25, z: 4.85, light: false },
-      { x: 3.3, z: 4.75, light: false },
-      { x: -5.05, z: 2.85, light: false },
-      { x: 5.35, z: 2.95, light: false },
+      { x: -2.35, z: 3.1, light: true },
+      { x: 2.55, z: 3.1, light: true },
     ];
     lanternSpecs.forEach((l) => {
       const lantern = createPathLantern(lanternGlowTex, l.light);
@@ -2883,17 +2876,12 @@ export class ChristmasSceneController {
       this.scene.add(lantern);
     });
 
-    // 8. Các cây kẹo gậy khổng lồ (Candy Canes) cắm quanh gốc cây, lò sưởi, ghế gỗ & lối đi
+    // 8. Giữ 3 cây kẹo gậy lớn làm điểm nhấn gần lò sưởi, gốc cây & biển gỗ
     const candyTex = createCandyCaneTexture();
     const candySpecs = [
-      { x: -2.25, z: 1.95, rotY: 0.45, tiltZ: 0.14, scale: 1.02 },
-      { x: -4.45, z: 0.95, rotY: 1.2, tiltZ: -0.12, scale: 0.92 },
-      { x: 2.15, z: 2.18, rotY: -0.8, tiltZ: -0.15, scale: 1.05 },
-      { x: 3.92, z: 2.55, rotY: -2.2, tiltZ: 0.12, scale: 0.92 },
-      { x: -2.6, z: -2.15, rotY: 2.4, tiltZ: 0.1, scale: 0.96 },
-      { x: 3.65, z: -1.25, rotY: -1.4, tiltZ: -0.11, scale: 0.95 },
-      { x: -1.35, z: 3.45, rotY: 0.25, tiltZ: 0.13, scale: 0.88 },
-      { x: 1.4, z: 3.45, rotY: -2.9, tiltZ: -0.13, scale: 0.88 },
+      { x: -2.25, z: 1.95, rotY: 0.45, tiltZ: 0.14, scale: 0.98 },
+      { x: 2.0, z: 2.1, rotY: -0.85, tiltZ: -0.14, scale: 1.0 },
+      { x: 3.92, z: 2.45, rotY: -2.1, tiltZ: 0.12, scale: 0.88 },
     ];
     candySpecs.forEach((c) => {
       const cane = createCandyCane(candyTex, c.scale);
@@ -2903,18 +2891,12 @@ export class ChristmasSceneController {
       this.scene.add(cane);
     });
 
-    // 9. Các cụm lá thông nhỏ / nhánh tầm gửi quả đỏ phủ tuyết điểm xuyết quanh nền tuyết
+    // 9. 4 cụm lá thông / tầm gửi quả đỏ tinh tế điểm xuyết quanh chân đèn, lò sưởi & ghế
     const hollySpecs = [
-      { x: -2.65, z: 2.9, scale: 0.92 },
-      { x: -4.85, z: 1.25, scale: 1.05 },
-      { x: -3.55, z: -1.85, scale: 0.95 },
-      { x: 2.55, z: 2.85, scale: 0.88 },
-      { x: 5.05, z: 1.45, scale: 1.05 },
-      { x: 4.15, z: -0.95, scale: 0.95 },
-      { x: -1.45, z: 4.15, scale: 0.82 },
-      { x: 1.55, z: 4.1, scale: 0.84 },
-      { x: -2.85, z: 0.35, scale: 0.78 },
-      { x: 3.5, z: 0.55, scale: 0.8 },
+      { x: -2.65, z: 2.75, scale: 0.86 },
+      { x: -3.75, z: -1.95, scale: 0.9 },
+      { x: 2.75, z: 2.75, scale: 0.84 },
+      { x: 4.85, z: 1.0, scale: 0.9 },
     ];
     hollySpecs.forEach((h, idx) => {
       const bush = createHollyBush(h.scale);
@@ -2925,24 +2907,22 @@ export class ChristmasSceneController {
   }
 
   /**
-   * Ông già Noel & Cỗ xe tuần lộc CỠ LỚN (2.5x) bay qua bay lại hai chiều liên tục ngay trên đỉnh cây thông & trước mặt trăng
+   * Ông già Noel & Cỗ xe tuần lộc bay qua bay lại hai chiều ngay trên đỉnh ngôi sao cây thông & ngang tầm mặt trăng
    */
   _buildSantaSleigh() {
     if (!this.santaConfig?.enabled) return;
 
-    const scale = this.santaConfig.scale ?? 2.25;
+    const scale = this.santaConfig.scale ?? 1.65;
     this.santaEnsemble = createSantaSleighEnsemble(scale);
-    // Bắt đầu từ cánh trái lao qua phía trên cây thông ngay khi người dùng vừa mở khóa
-    this.santaPhase = -Math.PI * 0.28;
+    this.santaPhase = -Math.PI * 0.22;
     this.scene.add(this.santaEnsemble.root);
 
-    // Vệt bụi sao vàng lấp lánh kéo dài & nổi bật phía sau cỗ xe lớn
-    const trailCount = 190;
+    const trailCount = 150;
     const positions = new Float32Array(trailCount * 3);
     const colors = new Float32Array(trailCount * 3);
     this.trailMeta = Array.from({ length: trailCount }, () => ({
       age: 99,
-      life: 2.5,
+      life: 2.3,
       vx: 0,
       vy: 0,
       vz: 0,
@@ -2961,11 +2941,11 @@ export class ChristmasSceneController {
     this.santaTrailPoints = new THREE.Points(
       trailGeo,
       new THREE.PointsMaterial({
-        size: 0.64,
+        size: 0.44,
         map: createSparkleTexture(),
         vertexColors: true,
         transparent: true,
-        opacity: 0.96,
+        opacity: 0.9,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
@@ -2973,19 +2953,16 @@ export class ChristmasSceneController {
     this.scene.add(this.santaTrailPoints);
   }
 
-  /**
-   * Quỹ đạo vòng cung bay qua lại hai chiều liên tục ngay phía trên đỉnh cây thông & trước mặt trăng
-   */
   _getSantaArcPoint(phase, outVec) {
-    const spanX = this.santaConfig.spanX ?? 16.8;
-    const centerZ = this.santaConfig.centerZ ?? -8.6;
-    const depthZ = this.santaConfig.depthZ ?? 3.4;
-    const baseH = this.santaConfig.baseHeight ?? 8.85;
-    const arcH = this.santaConfig.arcHeight ?? 1.15;
+    const spanX = this.santaConfig.spanX ?? 11.8;
+    const centerZ = this.santaConfig.centerZ ?? -7.6;
+    const depthZ = this.santaConfig.depthZ ?? 2.2;
+    const baseH = this.santaConfig.baseHeight ?? 7.55;
+    const arcH = this.santaConfig.arcHeight ?? 0.55;
 
     const x = Math.sin(phase) * spanX;
     const z = centerZ + Math.cos(phase) * depthZ;
-    const y = baseH + Math.cos(phase) * arcH * 0.6 + Math.cos(phase * 2.0) * (arcH * 0.4);
+    const y = baseH + Math.cos(phase) * arcH * 0.65 + Math.cos(phase * 2.0) * (arcH * 0.35);
     return outVec.set(x, y, z);
   }
 
@@ -3181,10 +3158,25 @@ export class ChristmasSceneController {
     if (this.disposed) return;
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
-    const aspect = width / height;
-    this.camera.fov = aspect < 0.85 ? 52 : 45;
+    const aspect = width / Math.max(height, 1);
+    const pose = this._getResponsiveCameraPose(width, height);
+
+    this.camera.fov = pose.fov;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
+    this.controls.minDistance = pose.minDistance;
+    this.controls.maxDistance = pose.maxDistance;
+
+    // Khi xoay màn hình điện thoại (dọc <-> ngang), tự động căn lại khoảng cách camera đẹp nhất
+    const wasPortrait = this._lastAspect ? this._lastAspect < 0.85 : aspect < 0.85;
+    const isPortrait = aspect < 0.85;
+    if (this._lastAspect !== undefined && wasPortrait !== isPortrait) {
+      this.camera.position.set(...pose.pos);
+      this.controls.target.set(...pose.target);
+      this.controls.update();
+    }
+    this._lastAspect = aspect;
+
     this.renderer.setSize(width, height);
     if (this.composer) this.composer.setSize(width, height);
     if (this.bloomPass) this.bloomPass.setSize(width, height);
@@ -3222,7 +3214,10 @@ export class ChristmasSceneController {
     const dist = Math.hypot(dx, dy);
     const elapsed = performance.now() - this.pointerDownTime;
 
-    if (dist > 8 || elapsed > 450) return;
+    // Nhạy hơn một chút với thao tác chạm ngón tay trên điện thoại
+    const maxTapDist = event.pointerType === 'touch' ? 15 : 8;
+    const maxTapTime = event.pointerType === 'touch' ? 520 : 450;
+    if (dist > maxTapDist || elapsed > maxTapTime) return;
 
     const hit = this._raycastInteractive(event);
     if (!hit) return;
@@ -3245,16 +3240,15 @@ export class ChristmasSceneController {
   }
 
   resetCamera() {
-    const aspect =
-      (this.container.clientWidth || window.innerWidth) /
-      (this.container.clientHeight || window.innerHeight);
-    const isPortrait = aspect < 0.85;
-    this.camera.position.set(
-      isPortrait ? 0.25 : 0.3,
-      isPortrait ? 4.55 : 4.25,
-      isPortrait ? 15.0 : 12.4
-    );
-    this.controls.target.set(0.05, 3.05, 0);
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = this.container.clientHeight || window.innerHeight;
+    const pose = this._getResponsiveCameraPose(width, height);
+    this.camera.fov = pose.fov;
+    this.camera.updateProjectionMatrix();
+    this.camera.position.set(...pose.pos);
+    this.controls.target.set(...pose.target);
+    this.controls.minDistance = pose.minDistance;
+    this.controls.maxDistance = pose.maxDistance;
     this.controls.update();
   }
 
@@ -3291,14 +3285,14 @@ export class ChristmasSceneController {
     // Ông già Noel & tuần lộc bay hai chiều + vệt bụi sao
     this._updateSantaSleigh(delta, elapsed);
 
-    // Ngọn lửa bập bùng trong lò sưởi mini + ánh lửa nhấp nháy hắt xuống tuyết + tất đung đưa
+    // Ngọn lửa bập bùng dịu ấm trong lò sưởi mini + khói trắng bay lên + tất đung đưa
     if (this.fireplace) {
       const flicker =
-        Math.sin(elapsed * 11.5) * 0.25 +
-        Math.sin(elapsed * 17.3) * 0.18 +
-        Math.cos(elapsed * 7.2) * 0.14;
-      this.fireplace.fireLight.intensity = 3.8 + flicker * 1.4;
-      const glowScale = 1.65 + flicker * 0.2;
+        Math.sin(elapsed * 11.5) * 0.22 +
+        Math.sin(elapsed * 17.3) * 0.14 +
+        Math.cos(elapsed * 7.2) * 0.1;
+      this.fireplace.fireLight.intensity = 1.32 + flicker * 0.45;
+      const glowScale = 1.22 + flicker * 0.14;
       this.fireplace.fireGlow.scale.set(glowScale, glowScale * 0.9, 1);
 
       this.fireplace.flames.forEach((f) => {
@@ -3351,27 +3345,27 @@ export class ChristmasSceneController {
     // Nhịp sáng dịu nhẹ của cột đèn cổ điển
     if (this.streetLamp) {
       const lampPulse = 1 + Math.sin(elapsed * 2.2) * 0.04;
-      this.streetLamp.lampLight.intensity = 4.2 * lampPulse;
-      this.streetLamp.lampGlow.scale.set(2.8 * lampPulse, 2.8 * lampPulse, 1);
+      this.streetLamp.lampLight.intensity = 1.4 * lampPulse;
+      this.streetLamp.lampGlow.scale.set(1.9 * lampPulse, 1.9 * lampPulse, 1);
     }
 
     // Ngôi sao vàng đỉnh cây
     if (this.topStar) {
       this.topStar.rotation.y = elapsed * 0.65;
-      const pulse = 1 + Math.sin(elapsed * 2.8) * 0.1;
-      this.starGlow.scale.set(2.85 * pulse, 2.85 * pulse, 1);
-      this.starLight.intensity = 3.4 + Math.sin(elapsed * 2.8) * 0.65;
+      const pulse = 1 + Math.sin(elapsed * 2.8) * 0.08;
+      this.starGlow.scale.set(2.15 * pulse, 2.15 * pulse, 1);
+      this.starLight.intensity = 1.55 + Math.sin(elapsed * 2.8) * 0.25;
     }
 
-    // Dây đèn LED đổi màu mềm mại
+    // Dây đèn LED đổi màu mềm mại, sắc nét không bị nhòe trắng
     for (let i = 0; i < this.ledBulbs.length; i++) {
       const item = this.ledBulbs[i];
       const wave = 0.5 + 0.5 * Math.sin(elapsed * item.speed + item.phase);
       const hue = (item.baseHue + Math.sin(elapsed * item.hueDriftSpeed + item.phase) * 0.12 + 1) % 1;
-      item.material.color.setHSL(hue, 0.92, 0.62);
-      item.material.emissive.setHSL(hue, 0.95, 0.58);
-      item.material.emissiveIntensity = 0.5 + wave * 2.0;
-      item.mesh.scale.setScalar(0.84 + wave * 0.36);
+      item.material.color.setHSL(hue, 0.92, 0.58);
+      item.material.emissive.setHSL(hue, 0.95, 0.54);
+      item.material.emissiveIntensity = 0.45 + wave * 1.35;
+      item.mesh.scale.setScalar(0.84 + wave * 0.3);
     }
 
     // Khung ảnh Polaroid đung đưa & phóng nhẹ khi hover

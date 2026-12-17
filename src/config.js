@@ -99,18 +99,18 @@ export const CONFIG = {
 
   santaSleigh: {
     enabled: true,
-    // Kích thước tổng thể của ông già Noel & đàn tuần lộc (lớn, rõ nét ngay từ góc nhìn mặc định)
-    scale: 2.25,
+    // Kích thước cân đối cho cả máy tính và điện thoại
+    scale: 1.65,
     // Tốc độ bay qua lại hai chiều trên bầu trời (radian/giây)
-    speed: 0.21,
+    speed: 0.22,
     // Độ rộng vòng cung bay ngang bầu trời (trái <-> phải)
-    spanX: 16.8,
+    spanX: 11.8,
     // Vị trí chiều sâu phía sau cây thông & phía trước mặt trăng
-    centerZ: -8.6,
-    depthZ: 3.4,
-    // Độ cao vòng cung lướt ngay phía trên đỉnh cây thông
-    baseHeight: 8.85,
-    arcHeight: 1.15,
+    centerZ: -7.6,
+    depthZ: 2.2,
+    // Độ cao vòng cung thấp hơn — lướt ngay trên đỉnh ngôi sao cây thông & ngang tầm mặt trăng
+    baseHeight: 7.55,
+    arcHeight: 0.55,
   },
 
   /* ==========================================================================
