@@ -429,21 +429,82 @@ function createGiftBox({ w, h, d, boxColor, ribbonColor }) {
 }
 
 /**
- * Tạo cây thông nhỏ xung quanh nền tuyết
+ * Tạo texture khói trắng mềm mịn bay lên từ ống khói lò sưởi
  */
-function createBackgroundPine(scale = 1) {
+function createSmokeTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 4, half, half, half);
+  grad.addColorStop(0, 'rgba(245, 250, 255, 0.55)');
+  grad.addColorStop(0.5, 'rgba(220, 232, 245, 0.28)');
+  grad.addColorStop(1, 'rgba(210, 225, 240, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Tạo texture khăn len kẻ sọc ca-rô đỏ Giáng sinh cho chiếc ghế gỗ
+ */
+function createPlaidBlanketTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  // Nền len đỏ thẫm ấm áp
+  ctx.fillStyle = '#b91c2c';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Sọc xanh thông & đỏ đậm đan xen
+  ctx.fillStyle = 'rgba(18, 78, 45, 0.65)';
+  for (let i = 0; i < 256; i += 64) {
+    ctx.fillRect(i, 0, 22, 256);
+    ctx.fillRect(0, i, 256, 22);
+  }
+
+  // Sọc mảnh vàng kim & kem
+  ctx.fillStyle = 'rgba(255, 220, 125, 0.85)';
+  for (let i = 34; i < 256; i += 64) {
+    ctx.fillRect(i, 0, 4, 256);
+    ctx.fillRect(0, i, 256, 4);
+  }
+  ctx.fillStyle = 'rgba(255, 250, 240, 0.5)';
+  for (let i = 44; i < 256; i += 64) {
+    ctx.fillRect(i, 0, 2, 256);
+    ctx.fillRect(0, i, 256, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
+/**
+ * Tạo cây thông nhỏ xung quanh nền tuyết (hỗ trợ gắn thêm dây đèn vàng ấm cho các cây gần trung tâm)
+ */
+function createBackgroundPine(scale = 1, withLights = false) {
   const group = new THREE.Group();
 
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2516, roughness: 0.9 });
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.7, 7), trunkMat);
-  trunk.position.y = 0.35;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.72, 7), trunkMat);
+  trunk.position.y = 0.36;
   group.add(trunk);
 
-  const foliageColors = [0x0d3625, 0x11442f, 0x165339];
+  const foliageColors = [0x0d3a27, 0x124b33, 0x175c3e];
   const tiers = [
-    { r: 1.05, h: 1.5, y: 1.25 },
-    { r: 0.82, h: 1.35, y: 2.1 },
-    { r: 0.56, h: 1.15, y: 2.85 },
+    { r: 1.08, h: 1.55, y: 1.28 },
+    { r: 0.84, h: 1.38, y: 2.12 },
+    { r: 0.58, h: 1.18, y: 2.88 },
   ];
 
   tiers.forEach((t, idx) => {
@@ -457,12 +518,277 @@ function createBackgroundPine(scale = 1) {
     cone.castShadow = true;
     cone.receiveShadow = true;
     group.add(cone);
+
+    // Viền tuyết phủ nhẹ trên tán lá
+    const snowRim = new THREE.Mesh(
+      new THREE.ConeGeometry(t.r * 0.62, t.h * 0.42, 8),
+      new THREE.MeshStandardMaterial({ color: 0xdeecf8, roughness: 0.72, flatShading: true })
+    );
+    snowRim.position.y = t.y + t.h * 0.3;
+    group.add(snowRim);
   });
 
-  const capMat = new THREE.MeshStandardMaterial({ color: 0xd9e9f8, roughness: 0.65 });
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 8), capMat);
-  cap.position.y = 3.26;
+  // Gắn dây đèn vàng ấm nhỏ lên các cây thông gần sân trung tâm
+  if (withLights) {
+    const bulbGeo = new THREE.SphereGeometry(0.055, 8, 8);
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: 0xffe48a,
+      emissive: 0xffc645,
+      emissiveIntensity: 2.0,
+      roughness: 0.2,
+    });
+    const lightCount = 14;
+    for (let i = 0; i < lightCount; i++) {
+      const u = i / (lightCount - 1);
+      const y = 0.85 + u * 2.25;
+      const r = THREE.MathUtils.lerp(0.96, 0.24, u);
+      const ang = u * Math.PI * 2 * 2.8;
+      const bulb = new THREE.Mesh(bulbGeo, bulbMat);
+      bulb.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+      group.add(bulb);
+    }
+  }
+
+  group.scale.setScalar(scale);
+  return group;
+}
+
+/**
+ * Tạo Ghế gỗ dài phủ khăn len kẻ sọc đỏ kèm 2 hộp quà nhỏ đặt trên ghế
+ */
+function createCozyWoodenBench() {
+  const group = new THREE.Group();
+
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6f4323, roughness: 0.8 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x202731, roughness: 0.45, metalness: 0.7 });
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fe, roughness: 0.65 });
+  const plaidMat = new THREE.MeshStandardMaterial({
+    map: createPlaidBlanketTexture(),
+    roughness: 0.85,
+  });
+
+  // Chân sắt & tay vịn 2 đầu ghế
+  [-0.86, 0.86].forEach((lx) => {
+    const frontLeg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.08), ironMat);
+    frontLeg.position.set(lx, 0.28, 0.24);
+    frontLeg.castShadow = true;
+    group.add(frontLeg);
+
+    const backLeg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.04, 0.08), ironMat);
+    backLeg.position.set(lx, 0.52, -0.24);
+    backLeg.castShadow = true;
+    group.add(backLeg);
+
+    const armRest = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.065, 0.58), ironMat);
+    armRest.position.set(lx, 0.72, 0.0);
+    group.add(armRest);
+
+    const armFrontSupport = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.06), ironMat);
+    armFrontSupport.position.set(lx, 0.6, 0.24);
+    group.add(armFrontSupport);
+  });
+
+  // Thanh nan gỗ mặt ngồi
+  [-0.14, 0.02, 0.18].forEach((sz) => {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.065, 0.13), woodMat);
+    slat.position.set(0, 0.52, sz);
+    slat.castShadow = true;
+    slat.receiveShadow = true;
+    group.add(slat);
+  });
+
+  // Thanh nan gỗ tựa lưng
+  [0.74, 0.94].forEach((by) => {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.14, 0.065), woodMat);
+    slat.position.set(0, by, -0.25);
+    slat.rotation.x = -0.14;
+    slat.castShadow = true;
+    group.add(slat);
+  });
+
+  // Tuyết mỏng phủ mép trên tựa lưng
+  const topSnow = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.055, 0.08), snowMat);
+  topSnow.position.set(0, 1.03, -0.27);
+  group.add(topSnow);
+
+  // Khăn len kẻ sọc đỏ vắt mềm mại qua lưng và mặt ghế bên trái
+  const blanketTop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.045, 0.44), plaidMat);
+  blanketTop.position.set(-0.34, 0.575, 0.03);
+  group.add(blanketTop);
+
+  const blanketBack = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.52, 0.055), plaidMat);
+  blanketBack.position.set(-0.34, 0.82, -0.2);
+  blanketBack.rotation.x = -0.14;
+  group.add(blanketBack);
+
+  const blanketDrape = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.28, 0.045), plaidMat);
+  blanketDrape.position.set(-0.34, 0.43, 0.255);
+  group.add(blanketDrape);
+
+  // 2 hộp quà nhỏ xinh đặt trên đầu ghế bên phải
+  const smallGift1 = createGiftBox({
+    w: 0.36,
+    h: 0.28,
+    d: 0.34,
+    boxColor: 0xd92638,
+    ribbonColor: 0xffd55e,
+  });
+  smallGift1.position.set(0.42, 0.55, 0.02);
+  smallGift1.rotation.y = 0.28;
+  group.add(smallGift1);
+
+  const smallGift2 = createGiftBox({
+    w: 0.28,
+    h: 0.22,
+    d: 0.28,
+    boxColor: 0x16a34a,
+    ribbonColor: 0xffdf78,
+  });
+  smallGift2.position.set(0.14, 0.55, 0.08);
+  smallGift2.rotation.y = -0.35;
+  group.add(smallGift2);
+
+  return group;
+}
+
+/**
+ * Tạo Đèn lồng Giáng sinh đặt dọc lối đi trên nền tuyết (phát ánh vàng ấm)
+ */
+function createPathLantern(glowTex, withPointLight = false) {
+  const group = new THREE.Group();
+
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x1d232d, roughness: 0.4, metalness: 0.75 });
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fe, roughness: 0.65 });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xfff2ba,
+    emissive: 0xffbd3b,
+    emissiveIntensity: 2.5,
+    roughness: 0.2,
+  });
+
+  // Trụ gỗ/sắt thấp cắm tuyết
+  const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.58, 8), ironMat);
+  stake.position.y = 0.29;
+  group.add(stake);
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.07, 6), ironMat);
+  base.position.y = 0.6;
+  group.add(base);
+
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.3, 6), glassMat);
+  glass.position.y = 0.78;
+  group.add(glass);
+
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.18, 6), ironMat);
+  cap.position.y = 1.01;
   group.add(cap);
+
+  const capSnow = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.11, 6), snowMat);
+  capSnow.position.y = 1.06;
+  group.add(capSnow);
+
+  const halo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTex,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  halo.position.y = 0.8;
+  halo.scale.set(1.55, 1.55, 1);
+  group.add(halo);
+
+  if (withPointLight) {
+    const pt = new THREE.PointLight(0xffc966, 2.2, 8.0, 1.6);
+    pt.position.y = 0.88;
+    group.add(pt);
+  }
+
+  return group;
+}
+
+/**
+ * Tạo đống củi khô xếp gọn phủ tuyết đặt cạnh lò sưởi mini
+ */
+function createFirewoodStack() {
+  const group = new THREE.Group();
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x52311b, roughness: 0.92 });
+  const cutEndMat = new THREE.MeshStandardMaterial({ color: 0xc99c6b, roughness: 0.85 });
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fe, roughness: 0.65 });
+
+  const logGeo = new THREE.CylinderGeometry(0.09, 0.095, 0.76, 8);
+  logGeo.rotateX(Math.PI / 2);
+  const mats = [barkMat, cutEndMat, cutEndMat];
+
+  // Xếp 3 tầng củi hình kim tự tháp
+  const rows = [
+    { y: 0.09, xs: [-0.28, -0.09, 0.1, 0.29] },
+    { y: 0.25, xs: [-0.18, 0.01, 0.2] },
+    { y: 0.4, xs: [-0.08, 0.11] },
+  ];
+
+  rows.forEach((row) => {
+    row.xs.forEach((lx) => {
+      const log = new THREE.Mesh(logGeo, mats);
+      log.position.set(lx, row.y, (Math.random() - 0.5) * 0.04);
+      log.castShadow = true;
+      log.receiveShadow = true;
+      group.add(log);
+    });
+  });
+
+  // Tuyết phủ nhẹ lên nóc đống củi
+  const snowBlanket = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.055, 0.7), snowMat);
+  snowBlanket.position.set(0.01, 0.5, 0);
+  group.add(snowBlanket);
+
+  return group;
+}
+
+/**
+ * Tạo cụm lá thông nhỏ / tầm gửi có quả đỏ mọng điểm xuyết quanh nền tuyết
+ */
+function createHollyBush(scale = 1) {
+  const group = new THREE.Group();
+  const leafMat = new THREE.MeshStandardMaterial({
+    color: 0x166335,
+    roughness: 0.75,
+    flatShading: true,
+  });
+  const berryMat = new THREE.MeshStandardMaterial({
+    color: 0xe11d38,
+    emissive: 0x6b0b18,
+    emissiveIntensity: 0.35,
+    roughness: 0.25,
+  });
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf0f6fd, roughness: 0.7 });
+
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 6), leafMat);
+    tuft.position.set(Math.cos(a) * 0.12, 0.18, Math.sin(a) * 0.12);
+    tuft.rotation.z = Math.cos(a) * 0.32;
+    tuft.rotation.x = Math.sin(a) * 0.32;
+    group.add(tuft);
+  }
+
+  // Quả tầm gửi đỏ nổi bật
+  [
+    [0.06, 0.32, 0.08],
+    [-0.08, 0.3, 0.06],
+    [0.02, 0.36, -0.05],
+    [-0.04, 0.26, -0.1],
+  ].forEach(([bx, by, bz]) => {
+    const berry = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), berryMat);
+    berry.position.set(bx, by, bz);
+    group.add(berry);
+  });
+
+  const snowDot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), snowMat);
+  snowDot.scale.set(1.3, 0.55, 1.3);
+  snowDot.position.set(0, 0.37, 0);
+  group.add(snowDot);
 
   group.scale.setScalar(scale);
   return group;
@@ -722,7 +1048,30 @@ function createCozyFireplace() {
   );
   group.add(fireEmbers);
 
-  return { group, flames, fireGlow, fireLight, stockings, fireEmbers, emberMeta };
+  // Hiệu ứng khói trắng bay lên nhẹ nhàng từ ống khói lò sưởi
+  const smokeTex = createSmokeTexture();
+  const smokePuffs = [];
+  for (let i = 0; i < 16; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: smokeTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    group.add(sprite);
+    smokePuffs.push({
+      sprite,
+      mat,
+      age: (i / 16) * 4.2,
+      life: 3.8 + Math.random() * 1.2,
+      driftX: 0.14 + Math.random() * 0.14,
+      driftZ: (Math.random() - 0.5) * 0.14,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  return { group, flames, fireGlow, fireLight, stockings, fireEmbers, emberMeta, smokePuffs };
 }
 
 /**
@@ -1113,9 +1462,9 @@ function createReindeer(isRudolph = false) {
 }
 
 /**
- * Tạo tổ hợp Ông già Noel & Cỗ xe tuần lộc 3D (hướng bay theo trục +Z)
+ * Tạo tổ hợp Ông già Noel & Cỗ xe tuần lộc 3D cỡ lớn rõ nét (hướng bay theo trục +Z)
  */
-function createSantaSleighEnsemble() {
+function createSantaSleighEnsemble(scale = 2.25) {
   const root = new THREE.Group();
 
   const sleighRedMat = new THREE.MeshStandardMaterial({
@@ -1250,6 +1599,11 @@ function createSantaSleighEnsemble() {
   belt.position.set(0, 0.84, 0.18);
   santa.add(belt);
 
+  // Khóa thắt lưng vàng sáng của ông già Noel
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, 0.06), goldMat);
+  buckle.position.set(0, 0.84, 0.53);
+  santa.add(buckle);
+
   const furTrim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.065, 10, 18), whiteFurMat);
   furTrim.rotation.x = Math.PI / 2;
   furTrim.position.set(0, 1.22, 0.18);
@@ -1258,6 +1612,19 @@ function createSantaSleighEnsemble() {
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), skinMat);
   head.position.set(0, 1.4, 0.2);
   santa.add(head);
+
+  // Mắt & má hồng tươi tắn cho ông già Noel
+  const santaEyeMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.3 });
+  const santaCheekMat = new THREE.MeshStandardMaterial({ color: 0xff8da1, roughness: 0.65 });
+  [-0.075, 0.075].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), santaEyeMat);
+    eye.position.set(ex, 1.44, 0.39);
+    santa.add(eye);
+
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), santaCheekMat);
+    cheek.position.set(ex * 1.45, 1.38, 0.37);
+    santa.add(cheek);
+  });
 
   const beard = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.3, 12), whiteFurMat);
   beard.rotation.x = Math.PI;
@@ -1339,7 +1706,7 @@ function createSantaSleighEnsemble() {
   trailEmitter.position.set(0, 0.35, -1.25);
   root.add(trailEmitter);
 
-  root.scale.setScalar(0.9);
+  root.scale.setScalar(scale);
   return { root, reindeers, trailEmitter, santaRightArm: rightArm };
 }
 
@@ -1514,12 +1881,13 @@ export class ChristmasSceneController {
     this.images = options.images || [];
     this.santaConfig = options.santaSleigh || {
       enabled: true,
-      speed: 0.24,
-      spanX: 21.5,
-      centerZ: -11.5,
-      depthZ: 4.8,
-      baseHeight: 10.6,
-      arcHeight: 1.85,
+      scale: 2.25,
+      speed: 0.21,
+      spanX: 16.8,
+      centerZ: -8.6,
+      depthZ: 3.4,
+      baseHeight: 8.85,
+      arcHeight: 1.15,
     };
     this.onSelectPhoto = options.onSelectPhoto || (() => {});
     this.onOpenLetter = options.onOpenLetter || (() => {});
@@ -1626,15 +1994,15 @@ export class ChristmasSceneController {
     const aspect = width / height;
     const isPortrait = aspect < 0.85;
 
-    this.camera = new THREE.PerspectiveCamera(isPortrait ? 52 : 45, aspect, 0.1, 130);
+    this.camera = new THREE.PerspectiveCamera(isPortrait ? 54 : 46, aspect, 0.1, 130);
     this.camera.position.set(
-      isPortrait ? 0.3 : 0.35,
-      isPortrait ? 4.45 : 4.15,
-      isPortrait ? 14.4 : 11.8
+      isPortrait ? 0.25 : 0.3,
+      isPortrait ? 4.55 : 4.25,
+      isPortrait ? 15.0 : 12.4
     );
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(0.05, 2.85, 0);
+    this.controls.target.set(0.05, 3.05, 0);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
@@ -2038,28 +2406,52 @@ export class ChristmasSceneController {
     );
     this.scene.add(this.groundSparkles);
 
+    // Rừng thông phủ tuyết dày dặn ôm trọn hai bên trái/phải và hậu cảnh (6 cây gần trung tâm có dây đèn vàng ấm)
     const pineConfigs = [
-      { angle: 0.22, dist: 11.4, scale: 1.05 },
-      { angle: 0.68, dist: 13.0, scale: 1.3 },
-      { angle: 1.15, dist: 11.4, scale: 0.95 },
-      { angle: 1.62, dist: 14.0, scale: 1.4 },
-      { angle: 2.08, dist: 11.0, scale: 1.0 },
-      { angle: 2.55, dist: 12.6, scale: 1.25 },
-      { angle: 3.05, dist: 11.8, scale: 1.1 },
-      { angle: 3.55, dist: 13.6, scale: 1.35 },
-      { angle: 4.02, dist: 11.2, scale: 0.98 },
-      { angle: 4.48, dist: 13.0, scale: 1.28 },
-      { angle: 4.96, dist: 11.6, scale: 1.05 },
-      { angle: 5.45, dist: 13.4, scale: 1.35 },
-      { angle: 5.92, dist: 11.4, scale: 1.0 },
-      { angle: 0.92, dist: 16.8, scale: 1.55 },
-      { angle: 2.35, dist: 16.4, scale: 1.5 },
-      { angle: 3.8, dist: 17.0, scale: 1.6 },
-      { angle: 5.18, dist: 16.4, scale: 1.48 },
+      // Hàng cây thông gần hai bên trái/phải có gắn dây đèn vàng ấm
+      { angle: 2.82, dist: 8.2, scale: 1.18, lights: true },
+      { angle: 3.38, dist: 8.4, scale: 1.05, lights: true },
+      { angle: 3.92, dist: 8.6, scale: 1.12, lights: true },
+      { angle: 5.56, dist: 8.5, scale: 1.15, lights: true },
+      { angle: 6.08, dist: 8.3, scale: 1.04, lights: true },
+      { angle: 0.24, dist: 8.7, scale: 1.12, lights: true },
+      // Vòng trung cảnh ôm kín hai bên & phía sau
+      { angle: 0.56, dist: 10.8, scale: 1.25 },
+      { angle: 0.94, dist: 11.4, scale: 1.05 },
+      { angle: 1.32, dist: 12.2, scale: 1.35 },
+      { angle: 1.72, dist: 11.6, scale: 1.15 },
+      { angle: 2.1, dist: 10.4, scale: 1.02 },
+      { angle: 2.48, dist: 10.2, scale: 1.28 },
+      { angle: 3.06, dist: 10.6, scale: 1.38 },
+      { angle: 3.64, dist: 10.8, scale: 1.24 },
+      { angle: 4.18, dist: 10.2, scale: 1.14 },
+      { angle: 4.54, dist: 11.0, scale: 1.36 },
+      { angle: 4.92, dist: 10.4, scale: 1.08 },
+      { angle: 5.26, dist: 10.9, scale: 1.3 },
+      { angle: 5.82, dist: 10.6, scale: 1.22 },
+      // Vòng hậu cảnh lớn tạo chiều sâu rừng mùa đông
+      { angle: 0.12, dist: 14.2, scale: 1.52 },
+      { angle: 0.72, dist: 15.2, scale: 1.62 },
+      { angle: 1.18, dist: 15.8, scale: 1.48 },
+      { angle: 1.92, dist: 14.8, scale: 1.56 },
+      { angle: 2.34, dist: 14.5, scale: 1.45 },
+      { angle: 2.74, dist: 13.8, scale: 1.58 },
+      { angle: 3.24, dist: 14.6, scale: 1.65 },
+      { angle: 3.76, dist: 14.2, scale: 1.5 },
+      { angle: 4.04, dist: 15.5, scale: 1.68 },
+      { angle: 4.4, dist: 14.8, scale: 1.55 },
+      { angle: 4.78, dist: 15.2, scale: 1.62 },
+      { angle: 5.12, dist: 14.4, scale: 1.46 },
+      { angle: 5.46, dist: 15.0, scale: 1.6 },
+      { angle: 5.96, dist: 14.5, scale: 1.52 },
+      // Vài cây thông nhỏ xinh xen kẽ bên trái & phải sân
+      { angle: 2.66, dist: 6.8, scale: 0.68 },
+      { angle: 5.88, dist: 6.9, scale: 0.72 },
+      { angle: 3.56, dist: 7.2, scale: 0.76 },
     ];
 
-    pineConfigs.forEach(({ angle, dist, scale }) => {
-      const pine = createBackgroundPine(scale);
+    pineConfigs.forEach(({ angle, dist, scale, lights }) => {
+      const pine = createBackgroundPine(scale, Boolean(lights));
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
       pine.position.set(x, this._getHillY(x, z) - 0.1, z);
@@ -2424,45 +2816,84 @@ export class ChristmasSceneController {
   }
 
   /**
-   * Góc trang trí Giáng sinh ấm áp: Lò sưởi mini + Tất + Cột đèn cổ điển + Biển gỗ + Hàng rào + Kẹo gậy khổng lồ
+   * Ngôi làng Giáng sinh thu nhỏ ấm cúng: Lò sưởi + Đống củi + Khói ống khói + Cột đèn cổ điển
+   * + Ghế gỗ phủ khăn kẻ sọc đỏ + Đèn lồng lối đi + Hàng rào gỗ mở rộng + Kẹo gậy + Tầm gửi
    */
   _buildCozyDecorations() {
-    // 1. Lò sưởi mini bằng gạch phủ tuyết có ngọn lửa 3D bập bùng & tất Giáng sinh
+    // 1. Lò sưởi mini bằng gạch phủ tuyết có ngọn lửa 3D bập bùng, khói trắng & tất Giáng sinh
     this.fireplace = createCozyFireplace();
-    this.fireplace.group.position.set(-3.35, 0, 1.55);
-    this.fireplace.group.rotation.y = 0.56;
+    this.fireplace.group.position.set(-3.35, 0, 1.45);
+    this.fireplace.group.rotation.y = 0.54;
     this.scene.add(this.fireplace.group);
 
-    // 2. Cột đèn đường cổ điển tỏa ánh vàng ấm + chóp tuyết
+    // 2. Đống củi khô xếp gọn phủ tuyết ngay cạnh lò sưởi
+    const firewood = createFirewoodStack();
+    firewood.position.set(-4.65, 0, 1.98);
+    firewood.rotation.y = 0.42;
+    this.scene.add(firewood);
+
+    // 3. Cột đèn đường cổ điển tỏa ánh vàng ấm + chóp tuyết
     this.streetLamp = createVintageStreetLamp();
-    this.streetLamp.group.position.set(-3.95, 0, -1.65);
+    this.streetLamp.group.position.set(-4.1, 0, -1.45);
     this.scene.add(this.streetLamp.group);
 
-    // 3. Biển chỉ dẫn gỗ phủ tuyết ("North Pole" / "Merry Christmas ♥") gần người tuyết
+    // 4. Chiếc ghế gỗ dài phủ khăn len kẻ sọc đỏ kèm hộp quà nhỏ bên phải gần người tuyết
+    const bench = createCozyWoodenBench();
+    bench.position.set(4.55, 0, 0.2);
+    bench.rotation.y = -0.82;
+    this.scene.add(bench);
+
+    // 5. Biển chỉ dẫn gỗ phủ tuyết ("North Pole" / "Merry Christmas ♥")
     const signpost = createWoodenSignpost();
-    signpost.position.set(4.45, 0, 1.75);
+    signpost.position.set(4.55, 0, 2.25);
     signpost.rotation.y = -0.52;
     this.scene.add(signpost);
 
-    // 4. Hàng rào gỗ phủ tuyết tạo chiều sâu cho góc sân Giáng sinh
-    const fence1 = createSnowyWoodenFence();
-    fence1.position.set(4.85, 0, -1.55);
-    fence1.rotation.y = -0.58;
-    this.scene.add(fence1);
+    // 6. Hàng rào gỗ phủ tuyết kéo dài ôm nhẹ hai bên góc sân trước & hậu cảnh
+    const fenceSpecs = [
+      { x: 5.55, z: -1.85, rotY: -0.62 },
+      { x: 6.25, z: 1.55, rotY: -1.32 },
+      { x: -5.6, z: -0.25, rotY: 1.25 },
+      { x: -5.35, z: 3.15, rotY: 0.72 },
+    ];
+    fenceSpecs.forEach((f) => {
+      const fence = createSnowyWoodenFence();
+      fence.position.set(f.x, 0, f.z);
+      fence.rotation.y = f.rotY;
+      this.scene.add(fence);
+    });
 
-    const fence2 = createSnowyWoodenFence();
-    fence2.position.set(-5.25, 0, 0.05);
-    fence2.rotation.y = 1.25;
-    this.scene.add(fence2);
+    // 7. Các đèn lồng Giáng sinh phát ánh vàng ấm đặt dọc lối đi trên nền tuyết
+    const lanternGlowTex = createGlowTexture(
+      'rgba(255, 245, 200, 0.95)',
+      'rgba(255, 195, 78, 0.42)',
+      'rgba(255, 150, 30, 0)'
+    );
+    const lanternSpecs = [
+      { x: -1.9, z: 3.55, light: true },
+      { x: 1.95, z: 3.55, light: true },
+      { x: -3.25, z: 4.85, light: false },
+      { x: 3.3, z: 4.75, light: false },
+      { x: -5.05, z: 2.85, light: false },
+      { x: 5.35, z: 2.95, light: false },
+    ];
+    lanternSpecs.forEach((l) => {
+      const lantern = createPathLantern(lanternGlowTex, l.light);
+      lantern.position.set(l.x, 0, l.z);
+      this.scene.add(lantern);
+    });
 
-    // 5. Các cây kẹo gậy (Candy Canes) khổng lồ cắm quanh gốc cây & cạnh lò sưởi
+    // 8. Các cây kẹo gậy khổng lồ (Candy Canes) cắm quanh gốc cây, lò sưởi, ghế gỗ & lối đi
     const candyTex = createCandyCaneTexture();
     const candySpecs = [
       { x: -2.25, z: 1.95, rotY: 0.45, tiltZ: 0.14, scale: 1.02 },
-      { x: -4.45, z: 1.15, rotY: 1.2, tiltZ: -0.12, scale: 0.92 },
-      { x: 2.12, z: 2.18, rotY: -0.8, tiltZ: -0.15, scale: 1.05 },
-      { x: 3.95, z: 2.35, rotY: -2.2, tiltZ: 0.12, scale: 0.9 },
+      { x: -4.45, z: 0.95, rotY: 1.2, tiltZ: -0.12, scale: 0.92 },
+      { x: 2.15, z: 2.18, rotY: -0.8, tiltZ: -0.15, scale: 1.05 },
+      { x: 3.92, z: 2.55, rotY: -2.2, tiltZ: 0.12, scale: 0.92 },
       { x: -2.6, z: -2.15, rotY: 2.4, tiltZ: 0.1, scale: 0.96 },
+      { x: 3.65, z: -1.25, rotY: -1.4, tiltZ: -0.11, scale: 0.95 },
+      { x: -1.35, z: 3.45, rotY: 0.25, tiltZ: 0.13, scale: 0.88 },
+      { x: 1.4, z: 3.45, rotY: -2.9, tiltZ: -0.13, scale: 0.88 },
     ];
     candySpecs.forEach((c) => {
       const cane = createCandyCane(candyTex, c.scale);
@@ -2471,26 +2902,47 @@ export class ChristmasSceneController {
       cane.rotation.z = c.tiltZ;
       this.scene.add(cane);
     });
+
+    // 9. Các cụm lá thông nhỏ / nhánh tầm gửi quả đỏ phủ tuyết điểm xuyết quanh nền tuyết
+    const hollySpecs = [
+      { x: -2.65, z: 2.9, scale: 0.92 },
+      { x: -4.85, z: 1.25, scale: 1.05 },
+      { x: -3.55, z: -1.85, scale: 0.95 },
+      { x: 2.55, z: 2.85, scale: 0.88 },
+      { x: 5.05, z: 1.45, scale: 1.05 },
+      { x: 4.15, z: -0.95, scale: 0.95 },
+      { x: -1.45, z: 4.15, scale: 0.82 },
+      { x: 1.55, z: 4.1, scale: 0.84 },
+      { x: -2.85, z: 0.35, scale: 0.78 },
+      { x: 3.5, z: 0.55, scale: 0.8 },
+    ];
+    hollySpecs.forEach((h, idx) => {
+      const bush = createHollyBush(h.scale);
+      bush.position.set(h.x, 0, h.z);
+      bush.rotation.y = idx * 1.1;
+      this.scene.add(bush);
+    });
   }
 
   /**
-   * Ông già Noel & Cỗ xe tuần lộc bay qua bay lại hai chiều liên tục ngang bầu trời & mặt trăng
+   * Ông già Noel & Cỗ xe tuần lộc CỠ LỚN (2.5x) bay qua bay lại hai chiều liên tục ngay trên đỉnh cây thông & trước mặt trăng
    */
   _buildSantaSleigh() {
     if (!this.santaConfig?.enabled) return;
 
-    this.santaEnsemble = createSantaSleighEnsemble();
-    // Bắt đầu ở cánh trái đang lao tới ngang qua cây thông & mặt trăng
-    this.santaPhase = -Math.PI * 0.35;
+    const scale = this.santaConfig.scale ?? 2.25;
+    this.santaEnsemble = createSantaSleighEnsemble(scale);
+    // Bắt đầu từ cánh trái lao qua phía trên cây thông ngay khi người dùng vừa mở khóa
+    this.santaPhase = -Math.PI * 0.28;
     this.scene.add(this.santaEnsemble.root);
 
-    // Vệt bụi sao vàng lấp lánh kéo dài phía sau cỗ xe
-    const trailCount = 220;
+    // Vệt bụi sao vàng lấp lánh kéo dài & nổi bật phía sau cỗ xe lớn
+    const trailCount = 190;
     const positions = new Float32Array(trailCount * 3);
     const colors = new Float32Array(trailCount * 3);
     this.trailMeta = Array.from({ length: trailCount }, () => ({
       age: 99,
-      life: 2.6,
+      life: 2.5,
       vx: 0,
       vy: 0,
       vz: 0,
@@ -2509,7 +2961,7 @@ export class ChristmasSceneController {
     this.santaTrailPoints = new THREE.Points(
       trailGeo,
       new THREE.PointsMaterial({
-        size: 0.45,
+        size: 0.64,
         map: createSparkleTexture(),
         vertexColors: true,
         transparent: true,
@@ -2522,21 +2974,18 @@ export class ChristmasSceneController {
   }
 
   /**
-   * Quỹ đạo vòng cung bay qua lại hai chiều liên tục phía trên cây thông & mặt trăng:
-   * - Khi cos(phase) > 0: bay từ Trái -> Phải phía trước vùng trời mặt trăng
-   * - Đến đầu bên phải tự động lượn vòng cung mềm quay đầu bay từ Phải -> Trái liên tục
+   * Quỹ đạo vòng cung bay qua lại hai chiều liên tục ngay phía trên đỉnh cây thông & trước mặt trăng
    */
   _getSantaArcPoint(phase, outVec) {
-    const spanX = this.santaConfig.spanX ?? 21.5;
-    const centerZ = this.santaConfig.centerZ ?? -11.5;
-    const depthZ = this.santaConfig.depthZ ?? 4.8;
-    const baseH = this.santaConfig.baseHeight ?? 10.6;
-    const arcH = this.santaConfig.arcHeight ?? 1.85;
+    const spanX = this.santaConfig.spanX ?? 16.8;
+    const centerZ = this.santaConfig.centerZ ?? -8.6;
+    const depthZ = this.santaConfig.depthZ ?? 3.4;
+    const baseH = this.santaConfig.baseHeight ?? 8.85;
+    const arcH = this.santaConfig.arcHeight ?? 1.15;
 
     const x = Math.sin(phase) * spanX;
     const z = centerZ + Math.cos(phase) * depthZ;
-    // Đỉnh vòng cung cao lên nhẹ khi lướt qua phía trên cây thông & mặt trăng
-    const y = baseH + Math.cos(phase) * arcH * 0.65 + Math.cos(phase * 2.0) * (arcH * 0.45);
+    const y = baseH + Math.cos(phase) * arcH * 0.6 + Math.cos(phase * 2.0) * (arcH * 0.4);
     return outVec.set(x, y, z);
   }
 
@@ -2678,9 +3127,9 @@ export class ChristmasSceneController {
     const bokehTex = createBokehSnowTexture();
 
     const layerConfigs = [
-      { count: 620, spread: 36, height: 19, size: 0.17, opacity: 0.85, speedMin: 0.5, speedMax: 1.0, drift: 0.18, map: crispTex },
-      { count: 210, spread: 28, height: 18, size: 0.3, opacity: 0.78, speedMin: 0.4, speedMax: 0.85, drift: 0.3, map: crispTex },
-      { count: 68, spread: 22, height: 15, size: 0.85, opacity: 0.42, speedMin: 0.32, speedMax: 0.68, drift: 0.42, map: bokehTex },
+      { count: 520, spread: 36, height: 19, size: 0.17, opacity: 0.85, speedMin: 0.5, speedMax: 1.0, drift: 0.18, map: crispTex },
+      { count: 170, spread: 28, height: 18, size: 0.3, opacity: 0.78, speedMin: 0.4, speedMax: 0.85, drift: 0.3, map: crispTex },
+      { count: 56, spread: 22, height: 15, size: 0.85, opacity: 0.42, speedMin: 0.32, speedMax: 0.68, drift: 0.42, map: bokehTex },
     ];
 
     layerConfigs.forEach((cfg) => {
@@ -2801,11 +3250,11 @@ export class ChristmasSceneController {
       (this.container.clientHeight || window.innerHeight);
     const isPortrait = aspect < 0.85;
     this.camera.position.set(
-      isPortrait ? 0.3 : 0.35,
-      isPortrait ? 4.45 : 4.15,
-      isPortrait ? 14.4 : 11.8
+      isPortrait ? 0.25 : 0.3,
+      isPortrait ? 4.55 : 4.25,
+      isPortrait ? 15.0 : 12.4
     );
-    this.controls.target.set(0.05, 2.85, 0);
+    this.controls.target.set(0.05, 3.05, 0);
     this.controls.update();
   }
 
@@ -2877,6 +3326,26 @@ export class ChristmasSceneController {
         }
       }
       eAttr.needsUpdate = true;
+
+      // Hiệu ứng khói trắng bồng bềnh bay lên từ ống khói lò sưởi
+      if (this.fireplace.smokePuffs) {
+        this.fireplace.smokePuffs.forEach((p) => {
+          p.age += delta;
+          if (p.age >= p.life) {
+            p.age = 0;
+          }
+          const t = p.age / p.life;
+          const riseY = 3.16 + t * 2.75;
+          const swayX = p.driftX * t * 2.2 + Math.sin(elapsed * 1.4 + p.phase) * 0.18 * t;
+          const swayZ = -0.08 + p.driftZ * t * 2.0 + Math.cos(elapsed * 1.1 + p.phase) * 0.14 * t;
+          p.sprite.position.set(swayX, riseY, swayZ);
+          const s = 0.36 + t * 1.15;
+          p.sprite.scale.set(s, s, 1);
+          const fadeIn = THREE.MathUtils.smoothstep(t, 0, 0.2);
+          const fadeOut = 1 - THREE.MathUtils.smoothstep(t, 0.45, 1.0);
+          p.mat.opacity = fadeIn * fadeOut * 0.46;
+        });
+      }
     }
 
     // Nhịp sáng dịu nhẹ của cột đèn cổ điển

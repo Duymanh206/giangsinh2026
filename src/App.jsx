@@ -5,6 +5,7 @@ import LockScreen from './components/LockScreen';
 import UnlockTransition from './components/UnlockTransition';
 import ChristmasCanvas from './components/ChristmasCanvas';
 import SnowmanBubble from './components/SnowmanBubble';
+import LoveCounterBadge from './components/LoveCounterBadge';
 import LetterModal from './components/LetterModal';
 import PhotoLightbox from './components/PhotoLightbox';
 
@@ -104,6 +105,9 @@ export default function App() {
               onOpenLetter={handleOpenLetter}
             />
           )}
+
+          {/* Bộ đếm ngày yêu nhau & đếm ngược Giáng sinh dạng kính mờ ở góc trên bên trái */}
+          <LoveCounterBadge />
 
           {/* Thanh điều khiển nổi gọn gàng ở góc màn hình */}
           <div className="hud-top-right">

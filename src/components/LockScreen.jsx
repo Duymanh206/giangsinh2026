@@ -16,16 +16,35 @@ const KEYPAD_KEYS = [
   { label: '⌫', value: 'backspace', kind: 'action' },
 ];
 
+// Những ngôi sao vàng nhỏ lấp lánh nhẹ trên nền trời màn hình khóa
+const LOCK_STARS = [
+  { left: '8%', top: '12%', size: 12, delay: '0s' },
+  { left: '19%', top: '7%', size: 9, delay: '1.2s' },
+  { left: '31%', top: '16%', size: 11, delay: '0.6s' },
+  { left: '46%', top: '6%', size: 8, delay: '2.1s' },
+  { left: '66%', top: '10%', size: 13, delay: '0.4s' },
+  { left: '78%', top: '17%', size: 10, delay: '1.7s' },
+  { left: '89%', top: '9%', size: 12, delay: '0.9s' },
+  { left: '93%', top: '26%', size: 9, delay: '2.5s' },
+  { left: '6%', top: '30%', size: 10, delay: '1.5s' },
+];
+
 export default function LockScreen({ onUnlock, isExiting }) {
   const [digits, setDigits] = useState('');
   const [isShaking, setIsShaking] = useState(false);
   const [isMatched, setIsMatched] = useState(false);
   const [activeKey, setActiveKey] = useState(null);
+  const [showHintGlow, setShowHintGlow] = useState(false);
   const canvasRef = useRef(null);
+
   const targetCode = String(CONFIG.passcode || '2512');
   const maxLen = targetCode.length;
+  const avatarCaption =
+    CONFIG.lockScreen?.avatarCaption || 'Mùa đông này thật ấm áp vì có em ♥';
+  const hintText =
+    CONFIG.lockScreen?.hintText || 'Gợi ý: Ngày Giáng sinh hoặc ngày kỷ niệm của hai đứa ♥';
 
-  // Hiệu ứng tuyết rơi nhẹ trên canvas nền xanh mùa đông
+  // Tuyết rơi đa lớp trên canvas: lớp hạt nhỏ rơi chậm + lớp tuyết Bokeh mờ lớn tạo chiều sâu
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -35,15 +54,28 @@ export default function LockScreen({ onUnlock, isExiting }) {
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    const flakeCount = Math.min(90, Math.max(45, Math.floor(width / 16)));
-    const flakes = Array.from({ length: flakeCount }, () => ({
+    const fineCount = Math.min(85, Math.max(48, Math.floor(width / 17)));
+    const bokehCount = Math.min(24, Math.max(14, Math.floor(width / 62)));
+
+    const fineFlakes = Array.from({ length: fineCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 1.5 + Math.random() * 3.4,
-      vy: 0.45 + Math.random() * 1.15,
-      vx: -0.35 + Math.random() * 0.7,
+      r: 1.1 + Math.random() * 2.5,
+      vy: 0.32 + Math.random() * 0.72,
+      vx: -0.25 + Math.random() * 0.5,
       phase: Math.random() * Math.PI * 2,
-      opacity: 0.4 + Math.random() * 0.55,
+      opacity: 0.4 + Math.random() * 0.52,
+    }));
+
+    const bokehFlakes = Array.from({ length: bokehCount }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 10 + Math.random() * 18,
+      vy: 0.22 + Math.random() * 0.45,
+      vx: -0.2 + Math.random() * 0.4,
+      phase: Math.random() * Math.PI * 2,
+      opacity: 0.1 + Math.random() * 0.18,
+      warm: Math.random() > 0.72,
     }));
 
     const handleResize = () => {
@@ -54,10 +86,12 @@ export default function LockScreen({ onUnlock, isExiting }) {
 
     const render = () => {
       ctx.clearRect(0, 0, width, height);
-      for (const f of flakes) {
-        f.phase += 0.014;
+
+      // Lớp 1: Tuyết mịn rơi chậm
+      for (const f of fineFlakes) {
+        f.phase += 0.012;
         f.y += f.vy;
-        f.x += f.vx + Math.sin(f.phase) * 0.35;
+        f.x += f.vx + Math.sin(f.phase) * 0.28;
 
         if (f.y > height + 8) {
           f.y = -8;
@@ -68,9 +102,39 @@ export default function LockScreen({ onUnlock, isExiting }) {
 
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+        ctx.fillStyle = `rgba(242, 249, 255, ${f.opacity})`;
         ctx.fill();
       }
+
+      // Lớp 2: Tuyết Bokeh mờ ảo ở gần tạo chiều sâu
+      for (const b of bokehFlakes) {
+        b.phase += 0.008;
+        b.y += b.vy;
+        b.x += b.vx + Math.sin(b.phase) * 0.45;
+
+        if (b.y > height + b.r * 2) {
+          b.y = -b.r * 2;
+          b.x = Math.random() * width;
+        }
+        if (b.x > width + b.r * 2) b.x = -b.r * 2;
+        if (b.x < -b.r * 2) b.x = width + b.r * 2;
+
+        const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+        if (b.warm) {
+          grad.addColorStop(0, `rgba(255, 232, 165, ${b.opacity * 1.15})`);
+          grad.addColorStop(0.55, `rgba(255, 220, 140, ${b.opacity * 0.5})`);
+          grad.addColorStop(1, 'rgba(255, 220, 140, 0)');
+        } else {
+          grad.addColorStop(0, `rgba(230, 246, 255, ${b.opacity})`);
+          grad.addColorStop(0.6, `rgba(195, 228, 255, ${b.opacity * 0.45})`);
+          grad.addColorStop(1, 'rgba(195, 228, 255, 0)');
+        }
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
       animId = requestAnimationFrame(render);
     };
     render();
@@ -112,13 +176,14 @@ export default function LockScreen({ onUnlock, isExiting }) {
             setIsMatched(true);
             window.setTimeout(() => {
               onUnlock();
-            }, 300);
+            }, 340);
           } else {
             setIsShaking(true);
+            setShowHintGlow(true);
             window.setTimeout(() => {
               setIsShaking(false);
               setDigits('');
-            }, 520);
+            }, 560);
           }
         }
         return next;
@@ -127,7 +192,6 @@ export default function LockScreen({ onUnlock, isExiting }) {
     [flashKey, isExiting, isMatched, maxLen, onUnlock, targetCode]
   );
 
-  // Hỗ trợ nhập bằng bàn phím máy tính
   useEffect(() => {
     const onKeyDown = (e) => {
       if (isMatched || isExiting) return;
@@ -145,6 +209,31 @@ export default function LockScreen({ onUnlock, isExiting }) {
 
   return (
     <div className={`lock-screen ${isExiting ? 'lock-screen--exiting' : ''}`}>
+      {/* Cực quang mờ dịu chuyển động phía trên nền trời mùa đông */}
+      <div className="lock-aurora-layer" aria-hidden="true">
+        <div className="lock-aurora lock-aurora--1" />
+        <div className="lock-aurora lock-aurora--2" />
+      </div>
+
+      {/* Những ngôi sao vàng lấp lánh nhẹ */}
+      <div className="lock-stars-layer" aria-hidden="true">
+        {LOCK_STARS.map((s, idx) => (
+          <span
+            key={idx}
+            className="lock-twinkle-star"
+            style={{
+              left: s.left,
+              top: s.top,
+              fontSize: `${s.size}px`,
+              animationDelay: s.delay,
+            }}
+          >
+            ✦
+          </span>
+        ))}
+      </div>
+
+      {/* Tuyết rơi đa lớp (tuyết mịn + tuyết bokeh) */}
       <canvas ref={canvasRef} className="lock-snow-canvas" aria-hidden="true" />
 
       <div className="lock-content">
@@ -154,43 +243,47 @@ export default function LockScreen({ onUnlock, isExiting }) {
             <span>{CONFIG.title}</span>
             <span className="lock-star" aria-hidden="true">★</span>
           </h1>
+          <p className="lock-tagline">Nhập mật khẩu bí mật để mở món quà Giáng sinh 🎁</p>
         </header>
 
         <div className="lock-panel">
-          {/* Bên trái: Khung ảnh đại diện bo góc */}
-          <div className="lock-avatar-card">
-            <div className="lock-avatar-inner">
-              <img
-                src={CONFIG.avatar}
-                alt="Christmas Memory"
-                className="lock-avatar-img"
-                draggable={false}
-              />
+          {/* Bên trái: Thẻ kính mờ chứa ảnh đại diện viền sáng & dòng chữ ấm áp */}
+          <div className="lock-glass-card lock-avatar-card">
+            <div className="lock-avatar-frame">
+              <div className="lock-avatar-inner">
+                <img
+                  src={CONFIG.avatar}
+                  alt="Christmas Memory"
+                  className="lock-avatar-img"
+                  draggable={false}
+                />
+              </div>
             </div>
+            <p className="lock-avatar-caption">{avatarCaption}</p>
           </div>
 
-          {/* Bên phải: Bàn phím số nhập mật khẩu 4 chữ số */}
+          {/* Bên phải: Thẻ kính mờ chứa bàn phím số & ô hiển thị trái tim/sao */}
           <div
-            className={`lock-keypad-card ${isShaking ? 'is-shaking' : ''} ${
+            className={`lock-glass-card lock-keypad-card ${isShaking ? 'is-shaking' : ''} ${
               isMatched ? 'is-matched' : ''
             }`}
           >
-            <div className="lock-display-frame">
-              <div className="lock-display-screen" aria-live="polite">
-                <span className="lock-display-badge" aria-hidden="true">❄</span>
-                <div className="lock-digits">
-                  {Array.from({ length: maxLen }).map((_, i) => {
-                    const char = digits[i];
-                    return (
-                      <span
-                        key={i}
-                        className={`lock-digit-slot ${char ? 'is-filled' : ''}`}
-                      >
-                        {char || '·'}
-                      </span>
-                    );
-                  })}
-                </div>
+            <div className="lock-display-screen" aria-live="polite">
+              <span className="lock-display-badge" aria-hidden="true">❄</span>
+              <div
+                className={`lock-digits ${maxLen > 5 ? 'lock-digits--compact' : ''}`}
+              >
+                {Array.from({ length: maxLen }).map((_, i) => {
+                  const isFilled = i < digits.length;
+                  return (
+                    <span
+                      key={i}
+                      className={`lock-digit-slot ${isFilled ? 'is-filled' : ''}`}
+                    >
+                      {isFilled ? '♥' : '✦'}
+                    </span>
+                  );
+                })}
               </div>
             </div>
 
@@ -215,6 +308,15 @@ export default function LockScreen({ onUnlock, isExiting }) {
                 </button>
               ))}
             </div>
+
+            <button
+              type="button"
+              className={`lock-hint-pill ${showHintGlow ? 'is-highlighted' : ''}`}
+              onClick={() => setShowHintGlow((prev) => !prev)}
+            >
+              <span className="lock-hint-icon" aria-hidden="true">💡</span>
+              <span>{hintText}</span>
+            </button>
           </div>
         </div>
       </div>

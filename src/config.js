@@ -5,11 +5,12 @@ import { discoveredImages, discoveredMusic } from 'virtual:public-assets';
  * CẤU HÌNH THIỆP GIÁNG SINH 3D — CHỈNH SỬA DỄ DÀNG TẠI FILE NÀY
  * ----------------------------------------------------------------------------
  * Mục lục nhanh:
- *   1. Mật khẩu mở khóa & Tiêu đề chính  -> CONFIG.passcode, CONFIG.title
- *   2. Nhạc nền & Tốc độ ông già Noel    -> CONFIG.music, CONFIG.santaSleigh
- *   3. Lời nhắn bong bóng người tuyết    -> CONFIG.snowmanMessages
- *   4. BỨC THƯ CHUNG gửi người yêu       -> CONFIG.letter
- *   5. LỜI CHÚC RIÊNG CHO TỪNG BỨC ẢNH   -> CONFIG.photoCaptions
+ *   1. Mật khẩu mở khóa & Màn hình khóa   -> CONFIG.passcode, CONFIG.lockScreen
+ *   2. Bộ đếm ngày yêu nhau & Giáng sinh  -> CONFIG.loveCounter
+ *   3. Nhạc nền & Quỹ đạo ông già Noel    -> CONFIG.music, CONFIG.santaSleigh
+ *   4. Lời nhắn bong bóng người tuyết     -> CONFIG.snowmanMessages
+ *   5. BỨC THƯ CHUNG gửi người yêu        -> CONFIG.letter
+ *   6. LỜI CHÚC RIÊNG CHO TỪNG BỨC ẢNH    -> CONFIG.photoCaptions
  * ============================================================================
  */
 
@@ -50,11 +51,19 @@ const FALLBACK_ROMANTIC_CAPTIONS = [
 
 export const CONFIG = {
   /* ==========================================================================
-   * 1. MẬT KHẨU MỞ KHÓA & TIÊU ĐỀ CHÍNH
+   * 1. MẬT KHẨU MỞ KHÓA & GIAO DIỆN MÀN HÌNH KHÓA
    * ========================================================================== */
-  passcode: '2512',
+  // Mật khẩu mở khóa (hỗ trợ 4 chữ số như '2512' hoặc 8 chữ số như ngày kỷ niệm '04122026')
+  passcode: '04122026',
   title: 'MERRY CHRISTMAS',
   subtitle: 'Gửi người anh thương nhất mùa đông này ♥',
+
+  lockScreen: {
+    // Dòng chữ nhỏ ấm áp nằm ngay phía dưới ảnh đại diện ở màn hình khóa
+    avatarCaption: 'Mùa đông này thật ấm áp vì có em ♥',
+    // Gợi ý mật khẩu hiển thị bên dưới bàn phím số
+    hintText: 'Gợi ý: Ngày Giáng sinh hoặc ngày kỷ niệm của hai đứa ♥',
+  },
 
   // Ảnh đại diện trên màn hình khóa (ưu tiên avatar.jpg nếu có, mặc định ảnh đầu tiên)
   avatar:
@@ -66,7 +75,20 @@ export const CONFIG = {
   images: RESOLVED_IMAGES,
 
   /* ==========================================================================
-   * 2. NHẠC NỀN & TỐC ĐỘ BAY CỦA ÔNG GIÀ NOEL
+   * 2. BỘ ĐẾM NGÀY YÊU NHAU & ĐẾM NGƯỢC GIÁNG SINH (góc trên bên trái màn hình)
+   * ========================================================================== */
+  loveCounter: {
+    enabled: true,
+    // Ngày bắt đầu yêu nhau theo định dạng 'YYYY-MM-DD' (ví dụ: '2026-12-04' hoặc '2025-12-04')
+    startDate: '2026-12-04',
+    // Nhãn hiển thị
+    label: 'Bên nhau',
+    // Hiển thị thêm dòng đếm ngược đến Giáng sinh 25/12
+    showChristmasCountdown: true,
+  },
+
+  /* ==========================================================================
+   * 3. NHẠC NỀN & QUỸ ĐẠO BAY CỦA ÔNG GIÀ NOEL
    * ========================================================================== */
   music: {
     // Tự động nhận file .mp3 trong public/music/ (hoặc gán cứng '/music/ten-bai-hat.mp3')
@@ -77,20 +99,22 @@ export const CONFIG = {
 
   santaSleigh: {
     enabled: true,
-    // Tốc độ bay qua lại hai chiều trên bầu trời (radian/giây — tăng để bay nhanh hơn)
-    speed: 0.24,
+    // Kích thước tổng thể của ông già Noel & đàn tuần lộc (lớn, rõ nét ngay từ góc nhìn mặc định)
+    scale: 2.25,
+    // Tốc độ bay qua lại hai chiều trên bầu trời (radian/giây)
+    speed: 0.21,
     // Độ rộng vòng cung bay ngang bầu trời (trái <-> phải)
-    spanX: 21.5,
-    // Độ sâu vòng lượn phía sau cây thông & mặt trăng
-    centerZ: -11.5,
-    depthZ: 4.8,
-    // Độ cao vòng cung bay trên bầu trời
-    baseHeight: 10.6,
-    arcHeight: 1.85,
+    spanX: 16.8,
+    // Vị trí chiều sâu phía sau cây thông & phía trước mặt trăng
+    centerZ: -8.6,
+    depthZ: 3.4,
+    // Độ cao vòng cung lướt ngay phía trên đỉnh cây thông
+    baseHeight: 8.85,
+    arcHeight: 1.15,
   },
 
   /* ==========================================================================
-   * 3. LỜI NHẮN BONG BÓNG CHAT PHÍA TRÊN ĐẦU NGƯỜI TUYẾT
+   * 4. LỜI NHẮN BONG BÓNG CHAT PHÍA TRÊN ĐẦU NGƯỜI TUYẾT
    * ========================================================================== */
   snowmanMessages: [
     'Chào cô gái xinh đẹp! ⛄♥',
@@ -102,7 +126,7 @@ export const CONFIG = {
   snowmanMessageIntervalMs: 3600,
 
   /* ==========================================================================
-   * 4. BỨC THƯ CHUNG GỬI NGƯỜI YÊU (mở khi bấm vào người tuyết / bong bóng chat)
+   * 5. BỨC THƯ CHUNG GỬI NGƯỜI YÊU (mở khi bấm vào người tuyết / bong bóng chat)
    * ========================================================================== */
   letter: {
     title: 'Gửi người anh thương nhất ♥',
@@ -117,7 +141,7 @@ export const CONFIG = {
   },
 
   /* ==========================================================================
-   * 5. LỜI CHÚC RIÊNG CHO TỪNG BỨC ẢNH (hiện phía dưới ảnh khi mở Lightbox)
+   * 6. LỜI CHÚC RIÊNG CHO TỪNG BỨC ẢNH (hiện phía dưới ảnh khi mở Lightbox)
    *    Mỗi dòng tương ứng với thứ tự bức ảnh thứ 1, 2, 3... trong public/images/
    *    Bạn có thể tự do sửa từng câu theo kỷ niệm của hai đứa nhé!
    * ========================================================================== */
