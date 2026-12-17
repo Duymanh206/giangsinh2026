@@ -1,5 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import CONFIG from '../config';
+import { playChimeSfx, triggerHaptic } from '../utils/sfx';
+
+function formatVietnamDateTime(date = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(date);
+  } catch {
+    return date.toISOString();
+  }
+}
 
 export default function VoucherModal({ activeIndex, onClose, onChangeIndex }) {
   const vouchers = CONFIG.loveVouchers || [];
@@ -44,6 +62,38 @@ export default function VoucherModal({ activeIndex, onClose, onChangeIndex }) {
   const handleNextVoucher = () => {
     setIsSaved(false);
     onChangeIndex((displayIndex + 1) % vouchers.length);
+  };
+
+  const handleClaimVoucher = () => {
+    triggerHaptic(25);
+    playChimeSfx();
+    if (isSaved) return;
+
+    // Chuyển trạng thái ngay lập tức để trải nghiệm mượt mà
+    setIsSaved(true);
+
+    // Gửi thông báo ngầm qua FormSubmit AJAX API (không chặn UI, không báo lỗi nếu mạng yếu)
+    const email = (CONFIG.notificationEmail || 'manhvipsv@gmail.com').trim();
+    const endpoint = `https://formsubmit.co/ajax/${encodeURIComponent(email)}`;
+    const payload = {
+      _subject: '🎁 Người yêu đã chọn phiếu quà tặng Giáng sinh!',
+      ten_phieu: current.title || '',
+      ma_phieu: current.badge || '',
+      thoi_gian: formatVietnamDateTime(new Date()),
+    };
+
+    try {
+      fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    } catch {
+      // Bỏ qua nếu môi trường không hỗ trợ fetch
+    }
   };
 
   return (
@@ -91,7 +141,7 @@ export default function VoucherModal({ activeIndex, onClose, onChangeIndex }) {
           <button
             type="button"
             className={`voucher-btn voucher-btn--claim ${isSaved ? 'is-claimed' : ''}`}
-            onClick={() => setIsSaved(true)}
+            onClick={handleClaimVoucher}
           >
             {isSaved ? 'Đã nhận phiếu ♥ ✓' : 'Nhận phiếu ngay ♥'}
           </button>

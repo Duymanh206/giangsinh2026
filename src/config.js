@@ -119,9 +119,12 @@ export const CONFIG = {
   music: {
     // Tự động nhận file .mp3 trong public/music/ (hoặc gán cứng '/music/ten-bai-hat.mp3')
     src: discoveredMusic && discoveredMusic.length > 0 ? discoveredMusic[0] : null,
-    volume: 0.48,
+    volume: 0.5,
     enableFallbackMusicBox: true,
   },
+
+  // Email nhận thông báo khi người yêu bấm "Nhận phiếu" (qua FormSubmit AJAX)
+  notificationEmail: 'manhvipsv@gmail.com',
 
   santaSleigh: {
     enabled: true,

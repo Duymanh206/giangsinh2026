@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import CONFIG, { getPhotoCaption } from './config';
 import audioPlayer from './utils/audioPlayer';
+import { playChimeSfx, playFireworkSfx, triggerHaptic } from './utils/sfx';
 import { isVietnamChristmasEveOrDay } from './utils/vnDate';
 import Preloader from './components/Preloader';
 import LockScreen from './components/LockScreen';
@@ -113,6 +114,7 @@ export default function App() {
   }, []);
 
   const handleWishFireworks = useCallback(() => {
+    playFireworkSfx();
     sceneApiRef.current?.triggerWishFireworks();
 
     const wishes = CONFIG.wishMessages || [
@@ -155,6 +157,8 @@ export default function App() {
   }, [triggerCelebrationShower]);
 
   const handleOpenVoucher = useCallback((vIdx = 0) => {
+    triggerHaptic(25);
+    playChimeSfx();
     setIsLetterOpen(false);
     setActivePhotoIndex(null);
     setActiveVoucherIndex(vIdx);
@@ -260,8 +264,8 @@ export default function App() {
               type="button"
               className={`hud-icon-btn hud-icon-btn--music ${isMusicPlaying ? 'is-playing' : ''}`}
               onClick={handleToggleMusic}
-              aria-label={isMusicPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
-              title={isMusicPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+              aria-label={isMusicPlaying ? 'Tắt nhạc & âm thanh' : 'Bật nhạc & âm thanh'}
+              title={isMusicPlaying ? 'Tắt nhạc & âm thanh' : 'Bật nhạc & âm thanh'}
             >
               {isMusicPlaying && <span className="music-spin-ring" aria-hidden="true" />}
               {isMusicPlaying ? (

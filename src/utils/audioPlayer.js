@@ -1,7 +1,7 @@
 /**
  * AudioPlayer hỗ trợ:
  * 1. Phát file nhạc .mp3/.ogg/.wav đặt trong thư mục public/music/
- * 2. Hiệu ứng fade-in âm lượng mượt mà từ 0 lên mức chuẩn trong 2 giây
+ * 2. Hiệu ứng fade-in âm lượng mượt mà từ 0 lên 0.5 trong 2.5 giây
  * 3. Fallback nhẹ nhàng bằng Web Audio Music Box khi chưa có file nhạc
  */
 
@@ -60,9 +60,10 @@ class ChristmasAudioPlayer {
   constructor() {
     this.audio = null;
     this.src = null;
-    this.volume = 0.45;
+    this.volume = 0.5;
     this.enableFallback = true;
     this.isPlaying = false;
+    this.isMuted = false;
     this.fadeRafId = 0;
 
     // Web Audio fallback state
@@ -72,7 +73,7 @@ class ChristmasAudioPlayer {
     this.melodyIndex = 0;
   }
 
-  configure({ src = null, volume = 0.45, enableFallbackMusicBox = true } = {}) {
+  configure({ src = null, volume = 0.5, enableFallbackMusicBox = true } = {}) {
     this.src = src;
     this.volume = volume;
     this.enableFallback = enableFallbackMusicBox;
@@ -114,6 +115,7 @@ class ChristmasAudioPlayer {
   }
 
   async play() {
+    this.isMuted = false;
     if (this.isPlaying) return true;
 
     if (this.src && this.audio) {
@@ -121,7 +123,7 @@ class ChristmasAudioPlayer {
         this.audio.volume = 0;
         await this.audio.play();
         this.isPlaying = true;
-        this._fadeVolumeTo(this.volume, 2000, (v) => {
+        this._fadeVolumeTo(this.volume, 2500, (v) => {
           if (this.audio) this.audio.volume = Math.max(0, Math.min(1, v));
         });
         return true;
@@ -136,6 +138,7 @@ class ChristmasAudioPlayer {
 
   pause() {
     this.isPlaying = false;
+    this.isMuted = true;
     this._cancelFade();
     if (this.audio) {
       this.audio.pause();
@@ -165,7 +168,7 @@ class ChristmasAudioPlayer {
         this.ctx.resume();
       }
       this.isPlaying = true;
-      this._fadeVolumeTo(this.volume * 0.28, 2000, (v) => {
+      this._fadeVolumeTo(this.volume * 0.28, 2500, (v) => {
         if (this.masterGain) this.masterGain.gain.value = v;
       });
       this._scheduleNextNote();

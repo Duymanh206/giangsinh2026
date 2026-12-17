@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import CONFIG from '../config';
+import { playChimeSfx, triggerHaptic } from '../utils/sfx';
 
 const KEYPAD_KEYS = [
   { label: '1', value: '1' },
@@ -154,6 +155,7 @@ export default function LockScreen({ onUnlock, isExiting }) {
     (value) => {
       if (isMatched || isExiting) return;
       flashKey(value);
+      triggerHaptic(25);
 
       if (value === 'clear') {
         setDigits('');
@@ -174,6 +176,7 @@ export default function LockScreen({ onUnlock, isExiting }) {
         if (next.length === maxLen) {
           if (next === targetCode) {
             setIsMatched(true);
+            playChimeSfx();
             window.setTimeout(() => {
               onUnlock();
             }, 340);
