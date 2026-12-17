@@ -7,7 +7,6 @@ import { discoveredImages, discoveredMusic } from 'virtual:public-assets';
  */
 
 // Danh sách ảnh thực tế được quét từ thư mục public/images/
-// Bạn có thể tự thay đổi thứ tự, thêm hoặc bớt đường dẫn ảnh tại đây.
 const DEFAULT_IMAGES = [
   '/images/1.jpg',
   '/images/1797488870331_546458836576710944_5003133198152435931_e5dcf73130584a35a9fb24f0a980e59b.jpg',
@@ -37,9 +36,9 @@ export const CONFIG = {
   // Mật khẩu 4 chữ số để mở khóa màn hình
   passcode: '2512',
 
-  // Tiêu đề chính
+  // Tiêu đề chính trên màn hình khóa & hiệu ứng mở màn
   title: 'MERRY CHRISTMAS',
-  subtitle: 'Chúc bạn một mùa Giáng sinh an lành và ấm áp',
+  subtitle: 'Gửi người anh thương nhất mùa đông này ♥',
 
   // Ảnh đại diện trên màn hình khóa (ưu tiên avatar.jpg nếu có, mặc định ảnh đầu tiên)
   avatar:
@@ -59,27 +58,38 @@ export const CONFIG = {
     enableFallbackMusicBox: true,
   },
 
+  // Cấu hình hiệu ứng Ông già Noel & Cỗ xe tuần lộc bay trên bầu trời đêm
+  santaSleigh: {
+    enabled: true,
+    // Tốc độ bay (radian/giây — tăng để bay nhanh hơn, giảm để bay chậm dịu hơn)
+    speed: 0.16,
+    orbitRadiusX: 19.5,
+    orbitRadiusZ: 14.5,
+    baseHeight: 10.6,
+    arcAmplitude: 1.9,
+  },
+
   // Các dòng lời nhắn ngắn lần lượt hiện trên bong bóng chat của người tuyết
   snowmanMessages: [
-    'Xin chào người đó! ⛄',
-    'Giáng sinh ấm áp nhé! 🎄',
-    'Bấm vào tớ hoặc hộp quà để đọc thư nha! 💌',
-    'Nhấn vào các khung ảnh trên cây thông để xem rõ hơn nhé! ✨',
-    'Merry Christmas! 🎅❄️',
+    'Chào cô gái xinh đẹp! ⛄♥',
+    'Nhìn lên bầu trời kìa, ông già Noel đang bay qua đó! 🛷✨',
+    'Bấm vào tớ để mở bức thư anh gửi em nhé! 💌',
+    'Chạm vào từng khung ảnh trên cây thông để xem kỷ niệm nha! 📸',
+    'Merry Christmas, yêu em thật nhiều! ♥❄️',
   ],
   snowmanMessageIntervalMs: 3600,
 
-  // Nội dung bức thư khi bấm vào người tuyết / bong bóng chat / hộp quà
+  // Nội dung bức thư tình khi bấm vào người tuyết / bong bóng chat / hộp quà
   letter: {
-    title: 'MERRY CHRISTMAS',
-    greeting: 'Gửi người đặc biệt nhất mùa đông này,',
+    title: 'Gửi người anh thương nhất ♥',
     paragraphs: [
-      'Giữa rất nhiều người, thật vui vì chúng ta đã có cơ hội gặp gỡ và quen biết nhau. Có những khoảnh khắc rất nhỏ nhưng lại khiến những ngày đông lạnh giá trở nên thật ấm áp.',
-      'Mùa Giáng sinh này, mong rằng nụ cười rạng rỡ vẫn luôn ở trên môi bạn, mọi điều bình yên và dịu dàng nhất sẽ luôn tìm đến bên bạn.',
-      'Hãy luôn vui vẻ, thật khỏe mạnh và cùng lưu giữ thật nhiều kỷ niệm đáng yêu như những khung ảnh lung linh trên cây thông này nhé!',
+      'Giáng sinh năm nay thật đặc biệt vì có em bên cạnh.',
+      'Cảm ơn em đã đến, mang theo nụ cười và sự ấm áp làm dịu đi cả mùa đông lạnh giá.',
+      'Chúc cô gái của anh một mùa Giáng sinh thật bình an, luôn rạng rỡ và hạnh phúc.',
+      'Không chỉ Giáng sinh năm nay, mà mong là thật nhiều mùa đông sau nữa, chúng ta vẫn sẽ cùng nhau đón những khoảnh khắc tuyệt vời như thế này.',
+      'Yêu em thật nhiều! ♥',
     ],
-    signature: 'Giáng sinh an lành & thật nhiều yêu thương ✨',
-    typewriterSpeedMs: 28,
+    typewriterSpeedMs: 30,
   },
 };
 

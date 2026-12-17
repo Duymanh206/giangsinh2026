@@ -1,20 +1,75 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import CONFIG from '../config';
 
+// Các hạt trái tim & bông tuyết nhỏ bay lên nhẹ nhàng khi mở bức thư
+const FLOATING_CHARMS = [
+  { id: 1, symbol: '♥', kind: 'heart', left: '6%', delay: '0s', duration: '5.2s', size: '14px' },
+  { id: 2, symbol: '❄', kind: 'snow', left: '14%', delay: '1.1s', duration: '6.4s', size: '13px' },
+  { id: 3, symbol: '♥', kind: 'heart', left: '24%', delay: '2.3s', duration: '5.8s', size: '11px' },
+  { id: 4, symbol: '✦', kind: 'spark', left: '34%', delay: '0.6s', duration: '6.0s', size: '12px' },
+  { id: 5, symbol: '♥', kind: 'heart', left: '46%', delay: '1.8s', duration: '5.4s', size: '15px' },
+  { id: 6, symbol: '❄', kind: 'snow', left: '58%', delay: '0.3s', duration: '6.8s', size: '14px' },
+  { id: 7, symbol: '♥', kind: 'heart', left: '69%', delay: '2.6s', duration: '5.5s', size: '12px' },
+  { id: 8, symbol: '✦', kind: 'spark', left: '78%', delay: '1.4s', duration: '6.2s', size: '11px' },
+  { id: 9, symbol: '♥', kind: 'heart', left: '86%', delay: '0.9s', duration: '5.1s', size: '14px' },
+  { id: 10, symbol: '❄', kind: 'snow', left: '93%', delay: '2.0s', duration: '6.5s', size: '13px' },
+  { id: 11, symbol: '♥', kind: 'heart', left: '19%', delay: '3.4s', duration: '5.9s', size: '13px' },
+  { id: 12, symbol: '♥', kind: 'heart', left: '74%', delay: '3.1s', duration: '5.3s', size: '16px' },
+];
+
+function HollyCorner({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" width="46" height="46" fill="none" aria-hidden="true">
+      {/* Đường viền hoa văn góc vàng */}
+      <path
+        d="M6 34 C6 15 15 6 34 6"
+        stroke="#c89d58"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+      <path
+        d="M11 28 C11 16 16 11 28 11"
+        stroke="#c89d58"
+        strokeWidth="1"
+        strokeDasharray="2 3"
+        strokeLinecap="round"
+        opacity="0.65"
+      />
+      {/* Lá nhựa ruồi Giáng sinh */}
+      <path
+        d="M18 20 C24 10 34 11 38 17 C31 20 26 24 18 20 Z"
+        fill="#2b7a4b"
+        opacity="0.88"
+      />
+      <path
+        d="M17 21 C10 27 11 37 17 41 C20 34 23 28 17 21 Z"
+        fill="#1e613a"
+        opacity="0.88"
+      />
+      {/* Quả mọng đỏ */}
+      <circle cx="19" cy="21" r="3.4" fill="#d42b3c" />
+      <circle cx="24" cy="24" r="2.7" fill="#e6394b" />
+      <circle cx="15" cy="25.5" r="2.5" fill="#b81d2d" />
+      <circle cx="18.2" cy="20" r="0.9" fill="#ffd9de" />
+    </svg>
+  );
+}
+
 export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
   const { letter, images } = CONFIG;
 
-  // Ghép toàn bộ nội dung bức thư thành 1 chuỗi có ngắt đoạn rõ ràng để chạy hiệu ứng typewriter
-  const fullText = useMemo(() => {
+  const paragraphs = useMemo(() => {
     const parts = [];
     if (letter.greeting) parts.push(letter.greeting);
     if (Array.isArray(letter.paragraphs)) {
       parts.push(...letter.paragraphs);
     }
     if (letter.signature) parts.push(letter.signature);
-    return parts.join('\n\n');
+    return parts;
   }, [letter]);
 
+  const fullText = useMemo(() => paragraphs.join('\n\n'), [paragraphs]);
   const [charCount, setCharCount] = useState(0);
   const bodyScrollRef = useRef(null);
 
@@ -25,7 +80,7 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
     }
 
     setCharCount(0);
-    const speed = letter.typewriterSpeedMs || 28;
+    const speed = letter.typewriterSpeedMs || 30;
     const timer = window.setInterval(() => {
       setCharCount((prev) => {
         if (prev >= fullText.length) {
@@ -39,7 +94,6 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
     return () => clearInterval(timer);
   }, [isOpen, fullText, letter.typewriterSpeedMs]);
 
-  // Cuộn mượt xuống theo dòng chữ đang chạy
   useEffect(() => {
     const el = bodyScrollRef.current;
     if (el && charCount < fullText.length) {
@@ -47,7 +101,6 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
     }
   }, [charCount, fullText.length]);
 
-  // Nhấn ESC để đóng thư
   useEffect(() => {
     if (!isOpen) return undefined;
     const onKeyDown = (e) => {
@@ -77,7 +130,34 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
       aria-labelledby="letter-modal-title"
       onClick={onClose}
     >
-      <div className="parchment-card letter-card" onClick={(e) => e.stopPropagation()}>
+      {/* Trái tim & bông tuyết bay lên dịu dàng xung quanh phong thư */}
+      <div className="letter-floating-layer" aria-hidden="true">
+        {FLOATING_CHARMS.map((item) => (
+          <span
+            key={item.id}
+            className={`floating-charm floating-charm--${item.kind}`}
+            style={{
+              left: item.left,
+              animationDelay: item.delay,
+              animationDuration: item.duration,
+              fontSize: item.size,
+            }}
+          >
+            {item.symbol}
+          </span>
+        ))}
+      </div>
+
+      <div className="parchment-card letter-card love-letter-card" onClick={(e) => e.stopPropagation()}>
+        {/* Hoa văn lá thông / nhựa ruồi Giáng sinh 4 góc */}
+        <HollyCorner className="letter-corner letter-corner--tl" />
+        <HollyCorner className="letter-corner letter-corner--tr" />
+        <HollyCorner className="letter-corner letter-corner--bl" />
+        <HollyCorner className="letter-corner letter-corner--br" />
+
+        {/* Viền chỉ vàng bên trong phong thư */}
+        <div className="letter-inner-border" aria-hidden="true" />
+
         <button
           type="button"
           className="modal-close-btn"
@@ -87,56 +167,54 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
           ✕
         </button>
 
-        <header className="parchment-header">
-          <h2 id="letter-modal-title" className="parchment-title">
-            <span className="parchment-star">★</span>
-            <span>{letter.title || CONFIG.title}</span>
-            <span className="parchment-star">★</span>
+        <header className="parchment-header love-letter-header">
+          <div className="love-letter-ribbon" aria-hidden="true">
+            ❄ ✦ Merry Christmas ✦ ❄
+          </div>
+          <h2 id="letter-modal-title" className="parchment-title love-letter-title">
+            {letter.title || 'Gửi người anh thương nhất ♥'}
           </h2>
         </header>
 
         <div
           ref={bodyScrollRef}
-          className="letter-body"
+          className="letter-body love-letter-body"
           onClick={handleSkipTypewriter}
-          title={isTyping ? 'Bấm để hiện toàn bộ lời chúc' : undefined}
+          title={isTyping ? 'Bấm để hiện toàn bộ bức thư' : undefined}
         >
           {renderedBlocks.map((block, idx) => {
-            const isLast = idx === renderedBlocks.length - 1;
-            const isGreeting = idx === 0 && Boolean(letter.greeting);
-            const isSignature =
-              !isTyping &&
-              idx === renderedBlocks.length - 1 &&
-              Boolean(letter.signature);
+            const isLastRendered = idx === renderedBlocks.length - 1;
+            const isFinalClosingLine = idx === paragraphs.length - 1 && !isTyping;
 
             return (
               <p
                 key={idx}
-                className={`letter-paragraph ${isGreeting ? 'is-greeting' : ''} ${
-                  isSignature ? 'is-signature' : ''
-                }`}
+                className={`letter-paragraph ${isFinalClosingLine ? 'is-signature' : ''}`}
               >
                 {block}
-                {isLast && isTyping && <span className="typewriter-cursor">|</span>}
+                {isLastRendered && isTyping && <span className="typewriter-cursor">|</span>}
               </p>
             );
           })}
         </div>
 
-        {/* Dải ảnh thu nhỏ (thumbnail) phía dưới */}
+        {/* Dải ảnh thu nhỏ (thumbnail) của hai đứa để bấm xem lớn ngay */}
         <div className="letter-footer">
-          <div className="letter-thumbs" aria-label="Ảnh kỷ niệm">
-            {images.map((src, idx) => (
-              <button
-                key={src}
-                type="button"
-                className="letter-thumb-btn"
-                onClick={() => onSelectPhoto(idx)}
-                title={`Xem ảnh ${idx + 1}`}
-              >
-                <img src={src} alt={`Kỷ niệm ${idx + 1}`} loading="lazy" />
-              </button>
-            ))}
+          <div className="letter-thumbs-wrap">
+            <div className="letter-thumbs-label">Kỷ niệm của chúng mình ♥ (chạm ảnh để xem lớn)</div>
+            <div className="letter-thumbs" aria-label="Ảnh kỷ niệm">
+              {images.map((src, idx) => (
+                <button
+                  key={src}
+                  type="button"
+                  className="letter-thumb-btn"
+                  onClick={() => onSelectPhoto(idx)}
+                  title={`Xem ảnh ${idx + 1}`}
+                >
+                  <img src={src} alt={`Kỷ niệm ${idx + 1}`} loading="lazy" />
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="parchment-snowman-badge" aria-hidden="true">
