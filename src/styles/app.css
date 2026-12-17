@@ -802,7 +802,99 @@ body,
 
 .love-counter-row--xmas {
   font-size: 0.76rem;
-  color: rgba(218, 236, 255, 0.86);
+  color: rgba(218, 236, 255, 0.88);
+}
+
+.love-counter-row--xmas.is-christmas-day-glow {
+  color: #ffe9a3;
+  font-weight: 700;
+  text-shadow:
+    0 0 10px rgba(255, 215, 110, 0.85),
+    0 0 18px rgba(255, 130, 165, 0.55);
+  animation: xmas-day-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes xmas-day-pulse {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+    text-shadow:
+      0 0 14px rgba(255, 224, 130, 1),
+      0 0 24px rgba(255, 145, 180, 0.75);
+  }
+}
+
+/* Dòng lời chúc ngẫu nhiên hiện nhẹ rồi mờ dần khi bấm Thả điều ước */
+.wish-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  max-width: min(440px, 86vw);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    rgba(22, 42, 78, 0.76) 0%,
+    rgba(36, 28, 66, 0.72) 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 224, 145, 0.48);
+  box-shadow:
+    0 12px 28px rgba(4, 12, 30, 0.38),
+    0 0 20px rgba(255, 215, 120, 0.16);
+  color: #fff8e8;
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1rem, 2.4vw, 1.18rem);
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+  animation: wish-toast-fade 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wish-toast-star {
+  flex: 0 0 auto;
+  font-style: normal;
+}
+
+@keyframes wish-toast-fade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.95);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.97);
+  }
+}
+
+.hud-icon-btn--wish {
+  color: #ffe28c;
+  border-color: rgba(255, 220, 128, 0.45);
+}
+
+.hud-icon-btn--wish:hover {
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.3),
+    0 0 18px rgba(255, 215, 115, 0.4);
 }
 
 .love-counter-heart {
@@ -1511,6 +1603,13 @@ body,
     text-overflow: ellipsis;
   }
 
+  .wish-toast {
+    top: 66px;
+    padding: 8px 14px;
+    font-size: 0.96rem;
+    border-radius: 18px;
+  }
+
   .letter-body {
     padding: 16px 20px 10px;
   }
@@ -1548,5 +1647,96 @@ body,
     width: 34px;
     height: 34px;
     font-size: 0.92rem;
+  }
+}
+
+/* ==========================================================================
+   6. HIỆU ỨNG CHẠM TAY (TOUCH SPARKLES) & MƯA TIM / TUYẾT VÀNG 3 GIÂY
+   ========================================================================== */
+
+.touch-sparkles-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.touch-sparkle {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  animation: touch-sparkle-pop 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.touch-sparkle--heart {
+  color: #ff8aa8;
+  text-shadow: 0 0 8px rgba(255, 130, 165, 0.78);
+}
+
+.touch-sparkle--star {
+  color: #ffe388;
+  text-shadow: 0 0 8px rgba(255, 224, 120, 0.85);
+}
+
+@keyframes touch-sparkle-pop {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.15);
+  }
+}
+
+.celebration-shower-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.shower-drop {
+  position: absolute;
+  top: -28px;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: shower-fall ease-in forwards;
+}
+
+.shower-drop--heart {
+  color: #ff82a2;
+  text-shadow: 0 0 10px rgba(255, 122, 158, 0.72);
+}
+
+.shower-drop--gold-snow {
+  color: #ffe494;
+  text-shadow: 0 0 10px rgba(255, 218, 115, 0.8);
+}
+
+.shower-drop--gold-spark {
+  color: #fff3c4;
+  text-shadow: 0 0 10px rgba(255, 232, 150, 0.85);
+}
+
+@keyframes shower-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.8);
+  }
+  12% {
+    opacity: 0.92;
+  }
+  80% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), 104vh, 0) rotate(220deg) scale(1);
   }
 }

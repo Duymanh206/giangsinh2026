@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import CONFIG from './config';
 import audioPlayer from './utils/audioPlayer';
+import { isVietnamChristmasEveOrDay } from './utils/vnDate';
 import LockScreen from './components/LockScreen';
 import UnlockTransition from './components/UnlockTransition';
 import ChristmasCanvas from './components/ChristmasCanvas';
@@ -8,6 +9,8 @@ import SnowmanBubble from './components/SnowmanBubble';
 import LoveCounterBadge from './components/LoveCounterBadge';
 import LetterModal from './components/LetterModal';
 import PhotoLightbox from './components/PhotoLightbox';
+import TouchSparkles from './components/TouchSparkles';
+import CelebrationShower from './components/CelebrationShower';
 
 export default function App() {
   // 'locked' | 'unlocking' | 'unlocked'
@@ -20,23 +23,36 @@ export default function App() {
   const [activePhotoIndex, setActivePhotoIndex] = useState(null);
   const [isBubbleReady, setIsBubbleReady] = useState(false);
 
+  // Cơn mưa trái tim & bông tuyết vàng 3 giây (khi mở thư hoặc đúng dịp 24-25/12 vừa mở khóa)
+  const [showerTriggerId, setShowerTriggerId] = useState(0);
+
+  // Dòng lời chúc ngẫu nhiên khi bấm nút "Thả điều ước / Pháo hoa tuyết"
+  const [wishToast, setWishToast] = useState(null);
+  const wishTimerRef = useRef(null);
+  const lastWishIdxRef = useRef(-1);
+
   const bubbleElRef = useRef(null);
   const sceneApiRef = useRef(null);
 
   useEffect(() => {
     audioPlayer.configure(CONFIG.music);
-    return () => audioPlayer.pause();
+    return () => {
+      audioPlayer.pause();
+      if (wishTimerRef.current) clearTimeout(wishTimerRef.current);
+    };
+  }, []);
+
+  const triggerCelebrationShower = useCallback(() => {
+    setShowerTriggerId((prev) => prev + 1);
   }, []);
 
   const handleUnlock = useCallback(async () => {
     setStage('unlocking');
     setTransitionPhase('burst');
 
-    // Bắt đầu phát nhạc nền ngay sau thao tác mở khóa
     const started = await audioPlayer.play();
     setIsMusicPlaying(started);
 
-    // Chuyển cảnh mượt từ màn ngôi sao vàng lóe sáng sang không gian 3D
     window.setTimeout(() => {
       setStage('unlocked');
       setTransitionPhase('reveal');
@@ -45,12 +61,36 @@ export default function App() {
     window.setTimeout(() => {
       setTransitionPhase('done');
       setIsBubbleReady(true);
+
+      // Nếu mở đúng dịp đêm 24/12 hoặc ngày 25/12 (giờ Việt Nam) -> thả nhẹ cơn mưa tim & tuyết vàng 3 giây!
+      if (isVietnamChristmasEveOrDay()) {
+        triggerCelebrationShower();
+      }
     }, 2400);
-  }, []);
+  }, [triggerCelebrationShower]);
 
   const handleToggleMusic = useCallback(async () => {
     const playing = await audioPlayer.toggle();
     setIsMusicPlaying(playing);
+  }, []);
+
+  const handleWishFireworks = useCallback(() => {
+    sceneApiRef.current?.triggerWishFireworks();
+
+    const wishes = CONFIG.wishMessages || [
+      'Ước cho mọi mùa đông sau này, chúng ta vẫn luôn có nhau ♥',
+    ];
+    let nextIdx = Math.floor(Math.random() * wishes.length);
+    if (wishes.length > 1 && nextIdx === lastWishIdxRef.current) {
+      nextIdx = (nextIdx + 1) % wishes.length;
+    }
+    lastWishIdxRef.current = nextIdx;
+
+    setWishToast({ id: Date.now(), text: wishes[nextIdx] });
+    if (wishTimerRef.current) clearTimeout(wishTimerRef.current);
+    wishTimerRef.current = window.setTimeout(() => {
+      setWishToast(null);
+    }, 3600);
   }, []);
 
   const handleBubblePosition = useCallback(({ x, y, visible }) => {
@@ -72,7 +112,8 @@ export default function App() {
   const handleOpenLetter = useCallback(() => {
     setActivePhotoIndex(null);
     setIsLetterOpen(true);
-  }, []);
+    triggerCelebrationShower();
+  }, [triggerCelebrationShower]);
 
   const handleSelectPhoto = useCallback((idx) => {
     setIsLetterOpen(false);
@@ -110,8 +151,30 @@ export default function App() {
           {/* Bộ đếm ngày yêu nhau & đếm ngược Giáng sinh dạng kính mờ ở góc trên bên trái */}
           <LoveCounterBadge />
 
-          {/* Thanh điều khiển nổi gọn gàng ở góc màn hình */}
+          {/* Dòng lời chúc ngẫu nhiên hiện dịu nhẹ khi bấm Thả điều ước / Pháo hoa */}
+          {wishToast && (
+            <div key={wishToast.id} className="wish-toast" role="status" aria-live="polite">
+              <span className="wish-toast-star" aria-hidden="true">✨</span>
+              <span>{wishToast.text}</span>
+            </div>
+          )}
+
+          {/* Thanh điều khiển nổi gọn gàng ở góc trên bên phải */}
           <div className="hud-top-right">
+            <button
+              type="button"
+              className="hud-icon-btn hud-icon-btn--wish"
+              onClick={handleWishFireworks}
+              aria-label="Thả điều ước và bắn pháo hoa tuyết"
+              title="Thả điều ước / Pháo hoa tuyết ✨"
+            >
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" />
+                <path d="M19 16l.8 1.9 1.9.8-1.9.8L19 21.4l-.8-1.9-1.9-.8 1.9-.8L19 16z" />
+                <path d="M5 17l.6 1.4L7 19l-1.4.6L5 21l-.6-1.4L3 19l1.4-.6L5 17z" />
+              </svg>
+            </button>
+
             <button
               type="button"
               className={`hud-icon-btn ${isMusicPlaying ? 'is-playing' : ''}`}
@@ -162,17 +225,17 @@ export default function App() {
           </div>
 
           <div className="hud-bottom-hint">
-            <span>Kéo để xoay 360° • Chạm vào khung ảnh hoặc người tuyết</span>
+            <span>Kéo để xoay 360° • Chạm ảnh, người tuyết hoặc ✨ thả điều ước</span>
           </div>
         </section>
       )}
 
-      {/* Màn hình khóa mật khẩu 2512 */}
+      {/* Màn hình khóa mật khẩu */}
       {stage !== 'unlocked' && (
         <LockScreen onUnlock={handleUnlock} isExiting={stage === 'unlocking'} />
       )}
 
-      {/* Hiệu ứng chuyển cảnh ngôi sao vàng lóe sáng */}
+      {/* Hiệu ứng chuyển cảnh lóe sáng + trái tim & tuyết bung tỏa */}
       <UnlockTransition phase={transitionPhase} />
 
       {/* Hộp thoại bức thư Giáng sinh với hiệu ứng typewriter */}
@@ -188,6 +251,12 @@ export default function App() {
         onClose={() => setActivePhotoIndex(null)}
         onChangeIndex={setActivePhotoIndex}
       />
+
+      {/* Cơn mưa trái tim & bông tuyết vàng 3 giây khi mở thư hoặc đúng dịp 24-25/12 */}
+      <CelebrationShower triggerId={showerTriggerId} />
+
+      {/* Hiệu ứng sao vàng / trái tim nhỏ tỏa ra tại vị trí chạm tay / click */}
+      <TouchSparkles />
     </main>
   );
 }

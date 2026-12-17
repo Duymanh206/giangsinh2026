@@ -75,17 +75,29 @@ export const CONFIG = {
   images: RESOLVED_IMAGES,
 
   /* ==========================================================================
-   * 2. BỘ ĐẾM NGÀY YÊU NHAU & ĐẾM NGƯỢC GIÁNG SINH (góc trên bên trái màn hình)
+   * 2. BỘ ĐẾM NGÀY YÊU NHAU & ĐẾM NGƯỢC GIÁNG SINH (múi giờ Việt Nam UTC+7)
    * ========================================================================== */
   loveCounter: {
     enabled: true,
     // Ngày bắt đầu yêu nhau theo định dạng 'YYYY-MM-DD' (ví dụ: '2026-12-04' hoặc '2025-12-04')
-    startDate: '2026-12-04',
+    anniversaryDate: '2026-12-04',
     // Nhãn hiển thị
     label: 'Bên nhau',
-    // Hiển thị thêm dòng đếm ngược đến Giáng sinh 25/12
+    // Hiển thị thêm dòng đếm ngược thông minh đến Giáng sinh 25/12
     showChristmasCountdown: true,
   },
+
+  /* ==========================================================================
+   * 2B. LỜI CHÚC NGẪU NHIÊN KHI BẤM NÚT "THẢ ĐIỀU ƯỚC / PHÁO HOA TUYẾT" ✨
+   * ========================================================================== */
+  wishMessages: [
+    'Ước cho mọi mùa đông sau này, chúng ta vẫn luôn có nhau ♥',
+    'Chúc cô gái của anh luôn mỉm cười thật rạng rỡ và bình an ✨',
+    'Điều ước Giáng sinh đẹp nhất của anh chính là em ♥🎄',
+    'Mong mọi điều dịu dàng và hạnh phúc nhất sẽ luôn đến bên em 🌠',
+    'Cảm ơn em vì đã làm mùa đông năm nay ấm áp đến thế ♥❄️',
+    'Yêu em nhiều hơn cả những vì sao trên bầu trời đêm nay ✨♥',
+  ],
 
   /* ==========================================================================
    * 3. NHẠC NỀN & QUỸ ĐẠO BAY CỦA ÔNG GIÀ NOEL

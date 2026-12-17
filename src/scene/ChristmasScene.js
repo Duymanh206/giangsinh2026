@@ -1922,6 +1922,8 @@ export class ChristmasSceneController {
     this._buildSnowman();
     this._buildCozyDecorations();
     this._buildSantaSleigh();
+    this._buildSkyLanterns();
+    this._buildFireworksSystem();
     this._buildMagicSparkles();
     this._buildMultiLayerSnow();
     this._bindEvents();
@@ -3051,6 +3053,309 @@ export class ChristmasSceneController {
     }
   }
 
+  /**
+   * Đèn lồng ước nguyện / đốm sáng ấm áp thỉnh thoảng bay chậm từ phía sau đồi tuyết lên trời
+   */
+  _buildSkyLanterns() {
+    this.skyLanterns = [];
+    const lanternCount = 3;
+
+    const lanternBodyGeo = new THREE.CylinderGeometry(0.16, 0.12, 0.28, 10, 1, false);
+    const lanternMat = new THREE.MeshBasicMaterial({
+      color: 0xffd27d,
+      transparent: true,
+      opacity: 0.92,
+      fog: false,
+    });
+    const lanternHaloTex = createGlowTexture(
+      'rgba(255, 232, 165, 0.82)',
+      'rgba(255, 178, 82, 0.34)',
+      'rgba(255, 140, 40, 0)'
+    );
+
+    for (let i = 0; i < lanternCount; i++) {
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(lanternBodyGeo, lanternMat.clone());
+      group.add(body);
+
+      const haloMat = new THREE.SpriteMaterial({
+        map: lanternHaloTex,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      });
+      const halo = new THREE.Sprite(haloMat);
+      halo.scale.set(1.55, 1.55, 1);
+      group.add(halo);
+
+      this.scene.add(group);
+      this.skyLanterns.push({
+        group,
+        bodyMat: body.material,
+        haloMat,
+        active: i === 0, // 1 đèn bắt đầu sớm, 2 đèn còn lại xuất hiện xen kẽ tự nhiên
+        cooldown: i === 0 ? 0 : 2.8 + i * 3.8,
+        age: 0,
+        duration: 14 + Math.random() * 5,
+        startX: (Math.random() - 0.5) * 16,
+        startZ: -13.5 - Math.random() * 5.5,
+        riseSpeed: 0.85 + Math.random() * 0.35,
+        swayAmp: 0.8 + Math.random() * 0.6,
+        phase: Math.random() * Math.PI * 2,
+      });
+
+      if (i > 0) {
+        group.visible = false;
+      } else {
+        group.position.set(this.skyLanterns[0].startX, 2.2, this.skyLanterns[0].startZ);
+      }
+    }
+  }
+
+  _updateSkyLanterns(delta, elapsed) {
+    if (!this.skyLanterns) return;
+
+    for (let i = 0; i < this.skyLanterns.length; i++) {
+      const l = this.skyLanterns[i];
+      if (!l.active) {
+        l.cooldown -= delta;
+        if (l.cooldown <= 0) {
+          l.active = true;
+          l.age = 0;
+          l.duration = 13 + Math.random() * 5;
+          l.startX = (Math.random() - 0.5) * 18;
+          l.startZ = -13.5 - Math.random() * 6.0;
+          l.riseSpeed = 0.8 + Math.random() * 0.38;
+          l.phase = Math.random() * Math.PI * 2;
+          l.group.visible = true;
+        }
+        continue;
+      }
+
+      l.age += delta;
+      const t = l.age / l.duration;
+      if (t >= 1) {
+        l.active = false;
+        l.group.visible = false;
+        l.cooldown = 3.5 + Math.random() * 5.5;
+        continue;
+      }
+
+      const x = l.startX + Math.sin(elapsed * 0.5 + l.phase) * l.swayAmp + t * 1.4;
+      const y = 1.4 + l.age * l.riseSpeed;
+      const z = l.startZ + Math.cos(elapsed * 0.4 + l.phase) * 0.6;
+      l.group.position.set(x, y, z);
+
+      const fadeIn = THREE.MathUtils.smoothstep(t, 0, 0.14);
+      const fadeOut = 1 - THREE.MathUtils.smoothstep(t, 0.72, 1.0);
+      const flicker = 0.85 + 0.15 * Math.sin(elapsed * 5.5 + l.phase);
+      const alpha = fadeIn * fadeOut * flicker;
+
+      l.bodyMat.opacity = alpha * 0.92;
+      l.haloMat.opacity = alpha * 0.72;
+    }
+  }
+
+  /**
+   * Hệ thống Pháo hoa tuyết & Trái tim ánh sáng 3D (dùng pool hạt cố định siêu nhẹ cho điện thoại)
+   */
+  _buildFireworksSystem() {
+    const maxParticles = 168;
+    const positions = new Float32Array(maxParticles * 3);
+    const colors = new Float32Array(maxParticles * 3);
+
+    this.fireworkPool = Array.from({ length: maxParticles }, () => ({
+      active: false,
+      age: 0,
+      life: 2.0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      r: 1,
+      g: 0.85,
+      b: 0.55,
+      phase: Math.random() * Math.PI * 2,
+    }));
+    this.fireworkCursor = 0;
+    this.fireworkQueue = [];
+
+    for (let i = 0; i < maxParticles; i++) {
+      positions[i * 3 + 1] = -999;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    this.fireworkPoints = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({
+        size: 0.42,
+        map: createSparkleTexture(),
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      })
+    );
+    this.scene.add(this.fireworkPoints);
+  }
+
+  /**
+   * Bắn 1 loạt pháo hoa lấp lánh vàng/hồng pastel & trái tim ánh sáng lên bầu trời phía sau cây thông
+   */
+  triggerWishFireworks() {
+    if (this.disposed) return;
+
+    // Đợt 1: Trái tim ánh sáng hồng pastel & vàng ngay trên bầu trời sau cây thông
+    this._spawnHeartBurst(
+      new THREE.Vector3((Math.random() - 0.5) * 2.2, 8.6 + Math.random() * 0.9, -10.5)
+    );
+
+    // Đợt 2 & 3: 2 chùm pháo hoa vàng pastel & hồng đào bung nhẹ hai bên sau 0.26s và 0.54s
+    this.fireworkQueue.push(
+      {
+        delay: 0.26,
+        center: new THREE.Vector3(-4.2 - Math.random() * 1.8, 8.1 + Math.random() * 1.1, -11.4),
+        palette: [0xffe08a, 0xffb3c8, 0xfff3cc],
+      },
+      {
+        delay: 0.54,
+        center: new THREE.Vector3(4.2 + Math.random() * 1.8, 8.2 + Math.random() * 1.1, -11.4),
+        palette: [0xffa3c2, 0xffd97d, 0xd8c2ff],
+      }
+    );
+  }
+
+  _spawnHeartBurst(center) {
+    const posArr = this.fireworkPoints.geometry.attributes.position.array;
+    const heartCount = 46;
+    const pink = new THREE.Color(0xff94b8);
+    const gold = new THREE.Color(0xffe08a);
+
+    for (let i = 0; i < heartCount; i++) {
+      const idx = this.fireworkCursor;
+      this.fireworkCursor = (this.fireworkCursor + 1) % this.fireworkPool.length;
+      const p = this.fireworkPool[idx];
+
+      const t = (i / heartCount) * Math.PI * 2;
+      // Phương trình đường cong trái tim cổ điển
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+
+      const scale = 0.21;
+      p.active = true;
+      p.age = 0;
+      p.life = 1.95 + Math.random() * 0.45;
+      p.vx = hx * scale;
+      p.vy = hy * scale;
+      p.vz = (Math.random() - 0.5) * 0.55;
+
+      const c = i % 3 === 0 ? gold : pink;
+      p.r = c.r;
+      p.g = c.g;
+      p.b = c.b;
+
+      posArr[idx * 3] = center.x;
+      posArr[idx * 3 + 1] = center.y;
+      posArr[idx * 3 + 2] = center.z;
+    }
+    this.fireworkPoints.geometry.attributes.position.needsUpdate = true;
+  }
+
+  _spawnStarBurst(center, paletteHexes) {
+    const posArr = this.fireworkPoints.geometry.attributes.position.array;
+    const burstCount = 42;
+    const colors = paletteHexes.map((hex) => new THREE.Color(hex));
+
+    for (let i = 0; i < burstCount; i++) {
+      const idx = this.fireworkCursor;
+      this.fireworkCursor = (this.fireworkCursor + 1) % this.fireworkPool.length;
+      const p = this.fireworkPool[idx];
+
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const speed = 2.0 + Math.random() * 2.1;
+
+      p.active = true;
+      p.age = 0;
+      p.life = 1.65 + Math.random() * 0.55;
+      p.vx = Math.sin(phi) * Math.cos(theta) * speed;
+      p.vy = Math.cos(phi) * speed;
+      p.vz = Math.sin(phi) * Math.sin(theta) * speed * 0.45;
+
+      const c = colors[i % colors.length];
+      p.r = c.r;
+      p.g = c.g;
+      p.b = c.b;
+
+      posArr[idx * 3] = center.x;
+      posArr[idx * 3 + 1] = center.y;
+      posArr[idx * 3 + 2] = center.z;
+    }
+    this.fireworkPoints.geometry.attributes.position.needsUpdate = true;
+  }
+
+  _updateFireworks(delta, elapsed) {
+    if (!this.fireworkPoints) return;
+
+    // Xử lý các đợt pháo hoa hẹn giờ
+    for (let i = this.fireworkQueue.length - 1; i >= 0; i--) {
+      this.fireworkQueue[i].delay -= delta;
+      if (this.fireworkQueue[i].delay <= 0) {
+        const job = this.fireworkQueue.splice(i, 1)[0];
+        this._spawnStarBurst(job.center, job.palette);
+      }
+    }
+
+    const posAttr = this.fireworkPoints.geometry.attributes.position;
+    const colAttr = this.fireworkPoints.geometry.attributes.color;
+    const posArr = posAttr.array;
+    const colArr = colAttr.array;
+    let hasActive = false;
+
+    const drag = Math.pow(0.24, delta);
+    for (let i = 0; i < this.fireworkPool.length; i++) {
+      const p = this.fireworkPool[i];
+      if (!p.active) continue;
+      hasActive = true;
+
+      p.age += delta;
+      const progress = p.age / p.life;
+      if (progress >= 1) {
+        p.active = false;
+        posArr[i * 3 + 1] = -999;
+        colArr[i * 3] = 0;
+        colArr[i * 3 + 1] = 0;
+        colArr[i * 3 + 2] = 0;
+        continue;
+      }
+
+      p.vx *= drag;
+      p.vy = p.vy * drag - 0.65 * delta;
+      p.vz *= drag;
+
+      posArr[i * 3] += p.vx * delta;
+      posArr[i * 3 + 1] += p.vy * delta;
+      posArr[i * 3 + 2] += p.vz * delta;
+
+      const twinkle = 0.72 + 0.28 * Math.sin(elapsed * 14 + p.phase);
+      const fade = Math.pow(1 - progress, 1.35) * twinkle;
+      colArr[i * 3] = p.r * fade;
+      colArr[i * 3 + 1] = p.g * fade;
+      colArr[i * 3 + 2] = p.b * fade;
+    }
+
+    if (hasActive) {
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+    }
+  }
+
   _buildMagicSparkles() {
     const count = 130;
     const positions = new Float32Array(count * 3);
@@ -3284,6 +3589,12 @@ export class ChristmasSceneController {
 
     // Ông già Noel & tuần lộc bay hai chiều + vệt bụi sao
     this._updateSantaSleigh(delta, elapsed);
+
+    // Đèn lồng ước nguyện bay chậm từ sau đồi tuyết lên trời
+    this._updateSkyLanterns(delta, elapsed);
+
+    // Pháo hoa tuyết & trái tim ánh sáng khi bấm thả điều ước
+    this._updateFireworks(delta, elapsed);
 
     // Ngọn lửa bập bùng dịu ấm trong lò sưởi mini + khói trắng bay lên + tất đung đưa
     if (this.fireplace) {
