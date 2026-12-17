@@ -2498,6 +2498,17 @@ export class ChristmasSceneController {
     this.onSelectPhoto = options.onSelectPhoto || (() => {});
     this.onOpenLetter = options.onOpenLetter || (() => {});
     this.onBubblePosition = options.onBubblePosition || (() => {});
+    this.onUserInteract = options.onUserInteract || (() => {});
+
+    this.introFly = {
+      active: false,
+      elapsed: 0,
+      duration: 2.0,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3(),
+    };
 
     this.disposed = false;
     this.paused = false;
@@ -2642,10 +2653,11 @@ export class ChristmasSceneController {
     const pose = this._getResponsiveCameraPose(width, height);
 
     this.camera = new THREE.PerspectiveCamera(pose.fov, aspect, 0.1, 135);
-    this.camera.position.set(...pose.pos);
+    // Đặt sẵn camera ở góc trên cao từ xa để chuẩn bị cho hiệu ứng Intro Fly-in mượt mà
+    this.camera.position.set(pose.pos[0] - 3.2, pose.pos[1] + 5.8, pose.pos[2] + 10.2);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(...pose.target);
+    this.controls.target.set(pose.target[0], pose.target[1] + 1.4, pose.target[2]);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
@@ -2655,6 +2667,7 @@ export class ChristmasSceneController {
     this.controls.maxPolarAngle = Math.PI * 0.485;
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.28;
+    this.controls.enabled = false;
     this.controls.update();
 
     this.raycaster = new THREE.Raycaster();
@@ -4236,6 +4249,7 @@ export class ChristmasSceneController {
   _handlePointerDown(event) {
     this.pointerDownPos = { x: event.clientX, y: event.clientY };
     this.pointerDownTime = performance.now();
+    this.onUserInteract();
   }
 
   _handlePointerMove(event) {
@@ -4268,9 +4282,53 @@ export class ChristmasSceneController {
     }
   }
 
+  /**
+   * Camera lướt mượt từ trên cao / từ xa bay dần vào góc nhìn chính diện đẹp nhất (2 giây)
+   * rồi mới trả quyền điều khiển xoay 360° cho người dùng.
+   */
+  startIntroFlyIn() {
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = this.container.clientHeight || window.innerHeight;
+    const pose = this._getResponsiveCameraPose(width, height);
+
+    this.introFly.startPos.set(pose.pos[0] - 3.2, pose.pos[1] + 5.8, pose.pos[2] + 10.2);
+    this.introFly.endPos.set(...pose.pos);
+    this.introFly.startTarget.set(pose.target[0], pose.target[1] + 1.4, pose.target[2]);
+    this.introFly.endTarget.set(...pose.target);
+    this.introFly.elapsed = 0;
+    this.introFly.duration = 2.05;
+    this.introFly.active = true;
+
+    this.camera.position.copy(this.introFly.startPos);
+    this.controls.target.copy(this.introFly.startTarget);
+    this.controls.enabled = false;
+    this.controls.autoRotate = false;
+    this.controls.update();
+  }
+
+  _updateIntroFlyIn(delta) {
+    if (!this.introFly.active) return;
+
+    this.introFly.elapsed += delta;
+    const rawT = Math.min(this.introFly.elapsed / this.introFly.duration, 1);
+    // Easing cubic mượt mà (chậm dần êm ái khi vào điểm dừng)
+    const eased = 1 - Math.pow(1 - rawT, 3);
+
+    this.camera.position.lerpVectors(this.introFly.startPos, this.introFly.endPos, eased);
+    this.controls.target.lerpVectors(this.introFly.startTarget, this.introFly.endTarget, eased);
+
+    if (rawT >= 1) {
+      this.introFly.active = false;
+      this.controls.enabled = true;
+      this.controls.autoRotate = !this.paused;
+    }
+  }
+
   setPaused(paused) {
     this.paused = paused;
-    this.controls.autoRotate = !paused;
+    if (!this.introFly.active) {
+      this.controls.autoRotate = !paused;
+    }
     if (paused) {
       this.hoveredObject = null;
       this.renderer.domElement.style.cursor = 'default';
@@ -4311,6 +4369,9 @@ export class ChristmasSceneController {
 
     const delta = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.getElapsedTime();
+
+    // Camera intro fly-in mượt mà khi vừa mở khóa
+    this._updateIntroFlyIn(delta);
 
     // Cực quang uốn lượn
     for (let i = 0; i < this.auroraMaterials.length; i++) {

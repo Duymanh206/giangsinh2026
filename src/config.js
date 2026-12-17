@@ -149,6 +149,8 @@ export const CONFIG = {
       'Không chỉ Giáng sinh năm nay, mà mong là thật nhiều mùa đông sau nữa, chúng ta vẫn sẽ cùng nhau đón những khoảnh khắc tuyệt vời như thế này.',
       'Yêu em thật nhiều! ♥',
     ],
+    // Dòng chữ ký phát sáng nhẹ hiện ra khi chữ chạy xong
+    signature: '— Chàng trai mùa đông của em ♥ —',
     typewriterSpeedMs: 30,
   },
 

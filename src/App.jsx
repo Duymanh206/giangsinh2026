@@ -22,6 +22,8 @@ export default function App() {
   const [isLetterOpen, setIsLetterOpen] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(null);
   const [isBubbleReady, setIsBubbleReady] = useState(false);
+  const [showBottomHint, setShowBottomHint] = useState(false);
+  const hintTimerRef = useRef(null);
 
   // Cơn mưa trái tim & bông tuyết vàng 3 giây (khi mở thư hoặc đúng dịp 24-25/12 vừa mở khóa)
   const [showerTriggerId, setShowerTriggerId] = useState(0);
@@ -39,7 +41,16 @@ export default function App() {
     return () => {
       audioPlayer.pause();
       if (wishTimerRef.current) clearTimeout(wishTimerRef.current);
+      if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
     };
+  }, []);
+
+  const hideHintNow = useCallback(() => {
+    setShowBottomHint(false);
+    if (hintTimerRef.current) {
+      clearTimeout(hintTimerRef.current);
+      hintTimerRef.current = null;
+    }
   }, []);
 
   const triggerCelebrationShower = useCallback(() => {
@@ -53,20 +64,26 @@ export default function App() {
     const started = await audioPlayer.play();
     setIsMusicPlaying(started);
 
+    // Giai đoạn 2 -> 3: Hiện cảnh 3D & Camera bay lướt mượt từ trên cao vào góc chính diện (2 giây)
     window.setTimeout(() => {
       setStage('unlocked');
       setTransitionPhase('reveal');
-    }, 950);
+      sceneApiRef.current?.startIntroFlyIn();
+    }, 1050);
 
     window.setTimeout(() => {
       setTransitionPhase('done');
       setIsBubbleReady(true);
+      setShowBottomHint(true);
+      hintTimerRef.current = window.setTimeout(() => {
+        setShowBottomHint(false);
+      }, 5500);
 
       // Nếu mở đúng dịp đêm 24/12 hoặc ngày 25/12 (giờ Việt Nam) -> thả nhẹ cơn mưa tim & tuyết vàng 3 giây!
       if (isVietnamChristmasEveOrDay()) {
         triggerCelebrationShower();
       }
-    }, 2400);
+    }, 2650);
   }, [triggerCelebrationShower]);
 
   const handleToggleMusic = useCallback(async () => {
@@ -136,6 +153,7 @@ export default function App() {
             onSelectPhoto={handleSelectPhoto}
             onOpenLetter={handleOpenLetter}
             onBubblePosition={handleBubblePosition}
+            onUserInteract={hideHintNow}
             sceneApiRef={sceneApiRef}
           />
 
@@ -177,11 +195,12 @@ export default function App() {
 
             <button
               type="button"
-              className={`hud-icon-btn ${isMusicPlaying ? 'is-playing' : ''}`}
+              className={`hud-icon-btn hud-icon-btn--music ${isMusicPlaying ? 'is-playing' : ''}`}
               onClick={handleToggleMusic}
               aria-label={isMusicPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
               title={isMusicPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
             >
+              {isMusicPlaying && <span className="music-spin-ring" aria-hidden="true" />}
               {isMusicPlaying ? (
                 <span className="music-bars" aria-hidden="true">
                   <i />
@@ -224,7 +243,7 @@ export default function App() {
             </button>
           </div>
 
-          <div className="hud-bottom-hint">
+          <div className={`hud-bottom-hint ${showBottomHint ? 'is-visible' : 'is-hidden'}`}>
             <span>Kéo để xoay 360° • Chạm ảnh, người tuyết hoặc ✨ thả điều ước</span>
           </div>
         </section>

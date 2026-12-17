@@ -1,11 +1,47 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import CONFIG, { getPhotoCaption } from '../config';
 
 export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
   const images = CONFIG.images || [];
   const touchStartX = useRef(null);
+  const touchStartY = useRef(null);
 
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < images.length;
+  const [isRendered, setIsRendered] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const [displayIndex, setDisplayIndex] = useState(0);
+  const [slideDir, setSlideDir] = useState('fade'); // 'fade' | 'next' | 'prev'
+
+  // Giữ modal 240ms khi đóng để phát hiệu ứng thu nhỏ + mờ dần mượt mà
+  useEffect(() => {
+    if (isOpen) {
+      setIsRendered(true);
+      setIsClosing(false);
+      setDisplayIndex(activeIndex);
+      return undefined;
+    }
+    if (!isRendered) return undefined;
+
+    setIsClosing(true);
+    const t = window.setTimeout(() => {
+      setIsRendered(false);
+      setIsClosing(false);
+      setSlideDir('fade');
+    }, 240);
+    return () => clearTimeout(t);
+  }, [isOpen, activeIndex, isRendered]);
+
+  const handlePrev = useCallback(() => {
+    if (!images.length) return;
+    setSlideDir('prev');
+    onChangeIndex((displayIndex - 1 + images.length) % images.length);
+  }, [displayIndex, images.length, onChangeIndex]);
+
+  const handleNext = useCallback(() => {
+    if (!images.length) return;
+    setSlideDir('next');
+    onChangeIndex((displayIndex + 1) % images.length);
+  }, [displayIndex, images.length, onChangeIndex]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -13,38 +49,35 @@ export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
       if (e.key === 'Escape') {
         onClose();
       } else if (e.key === 'ArrowLeft') {
-        onChangeIndex((activeIndex - 1 + images.length) % images.length);
+        handlePrev();
       } else if (e.key === 'ArrowRight') {
-        onChangeIndex((activeIndex + 1) % images.length);
+        handleNext();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeIndex, images.length, isOpen, onChangeIndex, onClose]);
+  }, [isOpen, handleNext, handlePrev, onClose]);
 
-  if (!isOpen) return null;
+  if (!isRendered || !images.length) return null;
 
-  const currentCaption = getPhotoCaption(activeIndex);
-
-  const handlePrev = () => {
-    onChangeIndex((activeIndex - 1 + images.length) % images.length);
-  };
-
-  const handleNext = () => {
-    onChangeIndex((activeIndex + 1) % images.length);
-  };
+  const safeIdx = Math.min(Math.max(displayIndex, 0), images.length - 1);
+  const currentCaption = getPhotoCaption(safeIdx);
 
   const handleTouchStart = (e) => {
     if (e.touches && e.touches.length === 1) {
       touchStartX.current = e.touches[0].clientX;
+      touchStartY.current = e.touches[0].clientY;
     }
   };
 
   const handleTouchEnd = (e) => {
     if (touchStartX.current === null || !e.changedTouches?.length) return;
     const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const dy = e.changedTouches[0].clientY - (touchStartY.current ?? e.changedTouches[0].clientY);
     touchStartX.current = null;
-    if (Math.abs(dx) > 45) {
+    touchStartY.current = null;
+
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.1) {
       if (dx > 0) handlePrev();
       else handleNext();
     }
@@ -52,14 +85,14 @@ export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
 
   return (
     <div
-      className="modal-backdrop modal-backdrop--lightbox"
+      className={`modal-backdrop modal-backdrop--lightbox ${isClosing ? 'is-closing' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Xem ảnh kỷ niệm Giáng sinh"
       onClick={onClose}
     >
       <div
-        className="parchment-card lightbox-card"
+        className={`parchment-card lightbox-card ${isClosing ? 'is-closing' : ''}`}
         onClick={(e) => e.stopPropagation()}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -95,10 +128,10 @@ export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
 
           <div className="lightbox-photo-frame">
             <img
-              key={images[activeIndex]}
-              src={images[activeIndex]}
+              key={`${safeIdx}-${slideDir}`}
+              src={images[safeIdx]}
               alt={currentCaption}
-              className="lightbox-photo-img"
+              className={`lightbox-photo-img lightbox-slide--${slideDir}`}
               draggable={false}
             />
           </div>
@@ -115,16 +148,19 @@ export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
           )}
         </div>
 
-        {/* Lời chúc riêng lãng mạn của đúng bức ảnh đang xem */}
+        {/* Lời chúc riêng trượt/fade mượt theo chiều chuyển ảnh */}
         <div className="lightbox-caption-wrap">
-          <p key={`cap-${activeIndex}`} className="lightbox-caption">
+          <p
+            key={`cap-${safeIdx}-${slideDir}`}
+            className={`lightbox-caption lightbox-slide--${slideDir}`}
+          >
             “{currentCaption}”
           </p>
         </div>
 
         <footer className="lightbox-footer">
           <span className="lightbox-counter">
-            {activeIndex + 1} / {images.length}
+            {safeIdx + 1} / {images.length}
           </span>
           <div className="parchment-snowman-badge parchment-snowman-badge--sm" aria-hidden="true">
             <svg viewBox="0 0 48 56" width="32" height="38" fill="none">

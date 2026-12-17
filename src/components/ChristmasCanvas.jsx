@@ -7,15 +7,26 @@ export default function ChristmasCanvas({
   onSelectPhoto,
   onOpenLetter,
   onBubblePosition,
+  onUserInteract,
   sceneApiRef,
 }) {
   const containerRef = useRef(null);
   const controllerRef = useRef(null);
-  const callbacksRef = useRef({ onSelectPhoto, onOpenLetter, onBubblePosition });
+  const callbacksRef = useRef({
+    onSelectPhoto,
+    onOpenLetter,
+    onBubblePosition,
+    onUserInteract,
+  });
 
   useEffect(() => {
-    callbacksRef.current = { onSelectPhoto, onOpenLetter, onBubblePosition };
-  }, [onSelectPhoto, onOpenLetter, onBubblePosition]);
+    callbacksRef.current = {
+      onSelectPhoto,
+      onOpenLetter,
+      onBubblePosition,
+      onUserInteract,
+    };
+  }, [onSelectPhoto, onOpenLetter, onBubblePosition, onUserInteract]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -27,6 +38,7 @@ export default function ChristmasCanvas({
       onSelectPhoto: (index) => callbacksRef.current.onSelectPhoto(index),
       onOpenLetter: () => callbacksRef.current.onOpenLetter(),
       onBubblePosition: (pos) => callbacksRef.current.onBubblePosition(pos),
+      onUserInteract: () => callbacksRef.current.onUserInteract?.(),
     });
 
     controllerRef.current = controller;

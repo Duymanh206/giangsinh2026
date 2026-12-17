@@ -20,7 +20,6 @@ const FLOATING_CHARMS = [
 function HollyCorner({ className }) {
   return (
     <svg className={className} viewBox="0 0 64 64" width="46" height="46" fill="none" aria-hidden="true">
-      {/* Đường viền hoa văn góc vàng */}
       <path
         d="M6 34 C6 15 15 6 34 6"
         stroke="#c89d58"
@@ -36,7 +35,6 @@ function HollyCorner({ className }) {
         strokeLinecap="round"
         opacity="0.65"
       />
-      {/* Lá nhựa ruồi Giáng sinh */}
       <path
         d="M18 20 C24 10 34 11 38 17 C31 20 26 24 18 20 Z"
         fill="#2b7a4b"
@@ -47,7 +45,6 @@ function HollyCorner({ className }) {
         fill="#1e613a"
         opacity="0.88"
       />
-      {/* Quả mọng đỏ */}
       <circle cx="19" cy="21" r="3.4" fill="#d42b3c" />
       <circle cx="24" cy="24" r="2.7" fill="#e6394b" />
       <circle cx="15" cy="25.5" r="2.5" fill="#b81d2d" />
@@ -65,19 +62,36 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
     if (Array.isArray(letter.paragraphs)) {
       parts.push(...letter.paragraphs);
     }
-    if (letter.signature) parts.push(letter.signature);
     return parts;
   }, [letter]);
 
   const fullText = useMemo(() => paragraphs.join('\n\n'), [paragraphs]);
   const [charCount, setCharCount] = useState(0);
+  const [isRendered, setIsRendered] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
   const bodyScrollRef = useRef(null);
 
+  // Giữ component trong 260ms khi đóng để chạy hiệu ứng trượt/mờ mượt mà
   useEffect(() => {
-    if (!isOpen) {
-      setCharCount(0);
+    if (isOpen) {
+      setIsRendered(true);
+      setIsClosing(false);
       return undefined;
     }
+    if (!isRendered) return undefined;
+
+    setIsClosing(true);
+    const t = window.setTimeout(() => {
+      setIsRendered(false);
+      setIsClosing(false);
+      setCharCount(0);
+    }, 260);
+    return () => clearTimeout(t);
+  }, [isOpen, isRendered]);
+
+  // Typewriter effect
+  useEffect(() => {
+    if (!isOpen) return undefined;
 
     setCharCount(0);
     const speed = letter.typewriterSpeedMs || 30;
@@ -110,13 +124,13 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isRendered) return null;
 
   const isTyping = charCount < fullText.length;
   const displayedText = fullText.slice(0, charCount);
   const renderedBlocks = displayedText.split('\n\n');
 
-  const handleSkipTypewriter = () => {
+  const handleRevealAll = () => {
     if (isTyping) {
       setCharCount(fullText.length);
     }
@@ -124,13 +138,12 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
 
   return (
     <div
-      className="modal-backdrop"
+      className={`modal-backdrop ${isClosing ? 'is-closing' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="letter-modal-title"
       onClick={onClose}
     >
-      {/* Trái tim & bông tuyết bay lên dịu dàng xung quanh phong thư */}
       <div className="letter-floating-layer" aria-hidden="true">
         {FLOATING_CHARMS.map((item) => (
           <span
@@ -148,14 +161,14 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
         ))}
       </div>
 
-      <div className="parchment-card letter-card love-letter-card" onClick={(e) => e.stopPropagation()}>
-        {/* Hoa văn lá thông / nhựa ruồi Giáng sinh 4 góc */}
+      <div
+        className={`parchment-card letter-card love-letter-card ${isClosing ? 'is-closing' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <HollyCorner className="letter-corner letter-corner--tl" />
         <HollyCorner className="letter-corner letter-corner--tr" />
         <HollyCorner className="letter-corner letter-corner--bl" />
         <HollyCorner className="letter-corner letter-corner--br" />
-
-        {/* Viền chỉ vàng bên trong phong thư */}
         <div className="letter-inner-border" aria-hidden="true" />
 
         <button
@@ -174,12 +187,21 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
           <h2 id="letter-modal-title" className="parchment-title love-letter-title">
             {letter.title || 'Gửi người anh thương nhất ♥'}
           </h2>
+          {isTyping && (
+            <button
+              type="button"
+              className="letter-skip-btn"
+              onClick={handleRevealAll}
+            >
+              Hiện hết ✨
+            </button>
+          )}
         </header>
 
         <div
           ref={bodyScrollRef}
           className="letter-body love-letter-body"
-          onClick={handleSkipTypewriter}
+          onClick={handleRevealAll}
           title={isTyping ? 'Bấm để hiện toàn bộ bức thư' : undefined}
         >
           {renderedBlocks.map((block, idx) => {
@@ -196,9 +218,12 @@ export default function LetterModal({ isOpen, onClose, onSelectPhoto }) {
               </p>
             );
           })}
+
+          {!isTyping && letter.signature && (
+            <p className="letter-final-sign">{letter.signature}</p>
+          )}
         </div>
 
-        {/* Dải ảnh thu nhỏ (thumbnail) của hai đứa để bấm xem lớn ngay */}
         <div className="letter-footer">
           <div className="letter-thumbs-wrap">
             <div className="letter-thumbs-label">Kỷ niệm của chúng mình ♥ (chạm ảnh để xem lớn)</div>

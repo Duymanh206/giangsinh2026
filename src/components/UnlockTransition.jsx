@@ -1,7 +1,7 @@
 import React from 'react';
 import CONFIG from '../config';
 
-// Các hạt trái tim & bông tuyết tỏa ra theo vòng tròn khi mở khóa thành công
+// Làn sóng bụi sao vàng & trái tim tỏa ra từ tâm màn hình khi mở khóa
 const BURST_PARTICLES = [
   { symbol: '♥', kind: 'heart', tx: '-190px', ty: '-140px', delay: '0.02s', size: '20px' },
   { symbol: '❄', kind: 'snow', tx: '195px', ty: '-130px', delay: '0.05s', size: '22px' },
@@ -17,6 +17,8 @@ const BURST_PARTICLES = [
   { symbol: '❄', kind: 'snow', tx: '-125px', ty: '95px', delay: '0.12s', size: '17px' },
   { symbol: '✦', kind: 'star', tx: '130px', ty: '95px', delay: '0.05s', size: '16px' },
   { symbol: '♥', kind: 'heart', tx: '15px', ty: '-145px', delay: '0.1s', size: '17px' },
+  { symbol: '✦', kind: 'star', tx: '-175px', ty: '-25px', delay: '0.14s', size: '14px' },
+  { symbol: '✦', kind: 'star', tx: '180px', ty: '-20px', delay: '0.13s', size: '14px' },
 ];
 
 export default function UnlockTransition({ phase }) {
@@ -28,7 +30,6 @@ export default function UnlockTransition({ phase }) {
       className={`unlock-transition unlock-transition--${phase}`}
       aria-hidden="true"
     >
-      {/* Hiệu ứng lóe sáng + trái tim & tuyết bung tỏa ra */}
       <div className="unlock-flash-ring" />
       <div className="unlock-burst-layer">
         {BURST_PARTICLES.map((p, idx) => (
@@ -63,8 +64,12 @@ export default function UnlockTransition({ phase }) {
           </defs>
         </svg>
       </div>
+
+      <div className="unlock-message">Đang mở món quà Giáng sinh của em... ♥</div>
       <div className="unlock-title">{CONFIG.title}</div>
-      {CONFIG.subtitle && <div className="unlock-subtitle">{CONFIG.subtitle}</div>}
+      <div className="unlock-subtitle">
+        {CONFIG.subtitle || 'Chào mừng em đến với mùa đông của anh ✨'}
+      </div>
     </div>
   );
 }
