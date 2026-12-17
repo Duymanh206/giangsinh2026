@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import CONFIG from './config';
+import CONFIG, { getPhotoCaption } from './config';
 import audioPlayer from './utils/audioPlayer';
 import { isVietnamChristmasEveOrDay } from './utils/vnDate';
+import Preloader from './components/Preloader';
 import LockScreen from './components/LockScreen';
 import UnlockTransition from './components/UnlockTransition';
 import ChristmasCanvas from './components/ChristmasCanvas';
@@ -9,6 +10,7 @@ import SnowmanBubble from './components/SnowmanBubble';
 import LoveCounterBadge from './components/LoveCounterBadge';
 import LetterModal from './components/LetterModal';
 import PhotoLightbox from './components/PhotoLightbox';
+import VoucherModal from './components/VoucherModal';
 import TouchSparkles from './components/TouchSparkles';
 import CelebrationShower from './components/CelebrationShower';
 
@@ -21,6 +23,8 @@ export default function App() {
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const [isLetterOpen, setIsLetterOpen] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(null);
+  const [activeVoucherIndex, setActiveVoucherIndex] = useState(null);
+  const [tourState, setTourState] = useState({ active: false, photoIndex: 0 });
   const [isBubbleReady, setIsBubbleReady] = useState(false);
   const [showBottomHint, setShowBottomHint] = useState(false);
   const hintTimerRef = useRef(null);
@@ -128,20 +132,41 @@ export default function App() {
 
   const handleOpenLetter = useCallback(() => {
     setActivePhotoIndex(null);
+    setActiveVoucherIndex(null);
     setIsLetterOpen(true);
     triggerCelebrationShower();
   }, [triggerCelebrationShower]);
 
+  const handleOpenVoucher = useCallback((vIdx = 0) => {
+    setIsLetterOpen(false);
+    setActivePhotoIndex(null);
+    setActiveVoucherIndex(vIdx);
+  }, []);
+
   const handleSelectPhoto = useCallback((idx) => {
     setIsLetterOpen(false);
+    setActiveVoucherIndex(null);
     setActivePhotoIndex(idx);
   }, []);
 
-  const isAnyModalOpen = isLetterOpen || activePhotoIndex !== null;
+  const handleToggleTour = useCallback(() => {
+    hideHintNow();
+    if (tourState.active) {
+      sceneApiRef.current?.stopMemoryTour();
+    } else {
+      sceneApiRef.current?.startMemoryTour();
+    }
+  }, [hideHintNow, tourState.active]);
+
+  const isAnyModalOpen =
+    isLetterOpen || activePhotoIndex !== null || activeVoucherIndex !== null;
   const shouldMountScene = stage === 'unlocking' || stage === 'unlocked';
 
   return (
     <main className="app-root">
+      {/* Màn hình tải mượt mà trong lúc chuẩn bị ảnh & giao diện */}
+      <Preloader />
+
       {/* Không gian 3D chính */}
       {shouldMountScene && (
         <section
@@ -152,13 +177,15 @@ export default function App() {
             isPaused={isAnyModalOpen}
             onSelectPhoto={handleSelectPhoto}
             onOpenLetter={handleOpenLetter}
+            onOpenVoucher={handleOpenVoucher}
+            onTourStep={setTourState}
             onBubblePosition={handleBubblePosition}
             onUserInteract={hideHintNow}
             sceneApiRef={sceneApiRef}
           />
 
           {/* Bong bóng chat phía trên đầu người tuyết */}
-          {!isAnyModalOpen && (
+          {!isAnyModalOpen && !tourState.active && (
             <SnowmanBubble
               bubbleRef={bubbleElRef}
               isVisible={isBubbleReady}
@@ -179,6 +206,25 @@ export default function App() {
 
           {/* Thanh điều khiển nổi gọn gàng ở góc trên bên phải */}
           <div className="hud-top-right">
+            <button
+              type="button"
+              className={`hud-icon-btn hud-icon-btn--tour ${tourState.active ? 'is-active' : ''}`}
+              onClick={handleToggleTour}
+              aria-label={tourState.active ? 'Dừng thước phim kỷ niệm' : 'Phát thước phim kỷ niệm'}
+              title={tourState.active ? 'Dừng thước phim kỷ niệm' : 'Thước phim kỷ niệm 🎞️'}
+            >
+              {tourState.active ? (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                  <rect x="6" y="5" width="4" height="14" rx="1" />
+                  <rect x="14" y="5" width="4" height="14" rx="1" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                  <path d="M8 5.14v14l11-7-11-7z" />
+                </svg>
+              )}
+            </button>
+
             <button
               type="button"
               className="hud-icon-btn hud-icon-btn--wish"
@@ -232,7 +278,10 @@ export default function App() {
             <button
               type="button"
               className="hud-icon-btn"
-              onClick={() => sceneApiRef.current?.resetCamera()}
+              onClick={() => {
+                sceneApiRef.current?.stopMemoryTour();
+                sceneApiRef.current?.resetCamera();
+              }}
               aria-label="Đặt lại góc nhìn"
               title="Đặt lại góc nhìn"
             >
@@ -243,8 +292,31 @@ export default function App() {
             </button>
           </div>
 
-          <div className={`hud-bottom-hint ${showBottomHint ? 'is-visible' : 'is-hidden'}`}>
-            <span>Kéo để xoay 360° • Chạm ảnh, người tuyết hoặc ✨ thả điều ước</span>
+          {/* Banner lời chúc riêng khi đang chạy Thước phim kỷ niệm */}
+          {tourState.active && !isAnyModalOpen && (
+            <div className="tour-caption-banner" role="status" aria-live="polite">
+              <div className="tour-caption-meta">
+                <span>🎞️ Kỷ niệm {tourState.photoIndex + 1} / {CONFIG.images.length}</span>
+                <button
+                  type="button"
+                  className="tour-stop-btn"
+                  onClick={() => sceneApiRef.current?.stopMemoryTour()}
+                >
+                  Dừng ✕
+                </button>
+              </div>
+              <p key={tourState.photoIndex} className="tour-caption-text">
+                “{getPhotoCaption(tourState.photoIndex)}”
+              </p>
+            </div>
+          )}
+
+          <div
+            className={`hud-bottom-hint ${
+              showBottomHint && !tourState.active ? 'is-visible' : 'is-hidden'
+            }`}
+          >
+            <span>Kéo để xoay 360° • Chạm ảnh, hộp quà, người tuyết hoặc ▶</span>
           </div>
         </section>
       )}
@@ -269,6 +341,13 @@ export default function App() {
         activeIndex={activePhotoIndex}
         onClose={() => setActivePhotoIndex(null)}
         onChangeIndex={setActivePhotoIndex}
+      />
+
+      {/* Popup Phiếu quà tặng / Voucher tình yêu khi bấm vào hộp quà phát sáng */}
+      <VoucherModal
+        activeIndex={activeVoucherIndex}
+        onClose={() => setActiveVoucherIndex(null)}
+        onChangeIndex={setActiveVoucherIndex}
       />
 
       {/* Cơn mưa trái tim & bông tuyết vàng 3 giây khi mở thư hoặc đúng dịp 24-25/12 */}

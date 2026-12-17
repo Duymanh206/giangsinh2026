@@ -1,8 +1,8 @@
 /**
  * AudioPlayer hỗ trợ:
  * 1. Phát file nhạc .mp3/.ogg/.wav đặt trong thư mục public/music/
- * 2. Fallback nhẹ nhàng bằng Web Audio Music Box ("We Wish You a Merry Christmas")
- *    khi thư mục public/music/ chưa có file nhạc.
+ * 2. Hiệu ứng fade-in âm lượng mượt mà từ 0 lên mức chuẩn trong 2 giây
+ * 3. Fallback nhẹ nhàng bằng Web Audio Music Box khi chưa có file nhạc
  */
 
 const NOTE_FREQ = {
@@ -22,7 +22,6 @@ const NOTE_FREQ = {
   G5: 783.99,
 };
 
-// Giai điệu "We Wish You a Merry Christmas" (nốt, số phách)
 const MELODY = [
   ['D4', 1],
   ['G4', 1],
@@ -64,6 +63,7 @@ class ChristmasAudioPlayer {
     this.volume = 0.45;
     this.enableFallback = true;
     this.isPlaying = false;
+    this.fadeRafId = 0;
 
     // Web Audio fallback state
     this.ctx = null;
@@ -80,23 +80,52 @@ class ChristmasAudioPlayer {
     if (this.src && !this.audio) {
       this.audio = new Audio(this.src);
       this.audio.loop = true;
-      this.audio.volume = this.volume;
+      this.audio.volume = 0;
       this.audio.preload = 'auto';
     }
+  }
+
+  _cancelFade() {
+    if (this.fadeRafId) {
+      cancelAnimationFrame(this.fadeRafId);
+      this.fadeRafId = 0;
+    }
+  }
+
+  _fadeVolumeTo(targetVol, durationMs = 2000, applyFn) {
+    this._cancelFade();
+    const startTime = performance.now();
+
+    const step = (now) => {
+      if (!this.isPlaying) return;
+      const elapsed = now - startTime;
+      const t = Math.min(elapsed / durationMs, 1);
+      // Ease-out mượt mà từ 0 lên mức âm lượng mong muốn
+      const eased = 1 - Math.pow(1 - t, 2);
+      applyFn(targetVol * eased);
+
+      if (t < 1) {
+        this.fadeRafId = requestAnimationFrame(step);
+      } else {
+        this.fadeRafId = 0;
+      }
+    };
+    this.fadeRafId = requestAnimationFrame(step);
   }
 
   async play() {
     if (this.isPlaying) return true;
 
-    // Ưu tiên phát file nhạc thật trong public/music/
     if (this.src && this.audio) {
       try {
-        this.audio.volume = this.volume;
+        this.audio.volume = 0;
         await this.audio.play();
         this.isPlaying = true;
+        this._fadeVolumeTo(this.volume, 2000, (v) => {
+          if (this.audio) this.audio.volume = Math.max(0, Math.min(1, v));
+        });
         return true;
-      } catch (err) {
-        // Nếu file không phát được, thử fallback nếu bật
+      } catch {
         if (!this.enableFallback) return false;
       }
     }
@@ -107,6 +136,7 @@ class ChristmasAudioPlayer {
 
   pause() {
     this.isPlaying = false;
+    this._cancelFade();
     if (this.audio) {
       this.audio.pause();
     }
@@ -128,13 +158,16 @@ class ChristmasAudioPlayer {
       if (!this.ctx) {
         this.ctx = new AudioCtx();
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.volume * 0.28;
+        this.masterGain.gain.value = 0;
         this.masterGain.connect(this.ctx.destination);
       }
       if (this.ctx.state === 'suspended') {
         this.ctx.resume();
       }
       this.isPlaying = true;
+      this._fadeVolumeTo(this.volume * 0.28, 2000, (v) => {
+        if (this.masterGain) this.masterGain.gain.value = v;
+      });
       this._scheduleNextNote();
       return true;
     } catch {

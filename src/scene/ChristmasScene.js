@@ -2662,6 +2662,8 @@ export class ChristmasSceneController {
     };
     this.onSelectPhoto = options.onSelectPhoto || (() => {});
     this.onOpenLetter = options.onOpenLetter || (() => {});
+    this.onOpenVoucher = options.onOpenVoucher || (() => {});
+    this.onTourStep = options.onTourStep || (() => {});
     this.onBubblePosition = options.onBubblePosition || (() => {});
     this.onUserInteract = options.onUserInteract || (() => {});
 
@@ -2674,6 +2676,21 @@ export class ChristmasSceneController {
       startTarget: new THREE.Vector3(),
       endTarget: new THREE.Vector3(),
     };
+
+    this.tour = {
+      active: false,
+      photoIndex: 0,
+      phase: 'move', // 'move' | 'hold'
+      elapsed: 0,
+      moveDuration: 1.45,
+      holdDuration: 2.8,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3(),
+    };
+
+    this.glowingGiftAuras = [];
 
     this.disposed = false;
     this.paused = false;
@@ -3593,23 +3610,58 @@ export class ChristmasSceneController {
       { x: -4.25, z: 2.28, rotY: -0.32, w: 0.7, h: 0.52, d: 0.66, boxColor: 0x166534, ribbonColor: 0xffd55e },
     ];
 
+    const voucherGiftGlowTex = createGlowTexture(
+      'rgba(255, 240, 175, 0.72)',
+      'rgba(255, 195, 90, 0.28)',
+      'rgba(255, 165, 45, 0)'
+    );
+
     giftSpecs.forEach((spec, idx) => {
+      const isVoucherGift = idx === 0 || idx === 1;
+      const voucherIndex = idx === 0 ? 0 : 1;
+
       const gift = createGiftBox(spec);
       gift.position.set(spec.x, 0, spec.z);
       gift.rotation.y = spec.rotY;
       gift.traverse((child) => {
         if (child.isMesh) {
-          child.userData = {
-            interactiveType: 'gift',
-            rootGroup: gift,
-          };
+          child.userData = isVoucherGift
+            ? {
+                interactiveType: 'voucher',
+                voucherIndex,
+                rootGroup: gift,
+              }
+            : {
+                interactiveType: 'gift',
+                rootGroup: gift,
+              };
           this.interactiveTargets.push(child);
         }
       });
       this.scene.add(gift);
 
-      // Cho một vài hộp quà nhỏ dưới gốc cây thỉnh thoảng rung nhẹ tạo cảm giác bất ngờ
-      if (idx === 1 || idx === 3 || idx === 8 || idx === 10) {
+      // 2 hộp quà bí mật nổi bật ở phía trước gốc cây có ánh sáng mời gọi bấm vào mở Voucher tình yêu
+      if (isVoucherGift) {
+        const aura = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: voucherGiftGlowTex,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+        );
+        aura.position.set(0, spec.h + 0.22, 0);
+        aura.scale.set(1.35, 1.35, 1);
+        gift.add(aura);
+        this.glowingGiftAuras.push({
+          sprite: aura,
+          baseScale: 1.35,
+          phase: idx * 1.9,
+        });
+      }
+
+      // Cho một vài hộp quà nhỏ & hộp quà bí mật dưới gốc cây thỉnh thoảng rung nhẹ tạo cảm giác bất ngờ
+      if (idx === 0 || idx === 1 || idx === 3 || idx === 8 || idx === 10) {
         this.wigglingGifts.push({
           group: gift,
           baseRotY: spec.rotY,
@@ -4496,6 +4548,9 @@ export class ChristmasSceneController {
     this.pointerDownPos = { x: event.clientX, y: event.clientY };
     this.pointerDownTime = performance.now();
     this.onUserInteract();
+    if (this.tour.active) {
+      this.stopMemoryTour();
+    }
   }
 
   _handlePointerMove(event) {
@@ -4520,9 +4575,11 @@ export class ChristmasSceneController {
     const hit = this._raycastInteractive(event);
     if (!hit) return;
 
-    const { interactiveType, photoIndex } = hit.userData || {};
+    const { interactiveType, photoIndex, voucherIndex } = hit.userData || {};
     if (interactiveType === 'photo' && typeof photoIndex === 'number') {
       this.onSelectPhoto(photoIndex);
+    } else if (interactiveType === 'voucher') {
+      this.onOpenVoucher(typeof voucherIndex === 'number' ? voucherIndex : 0);
     } else if (interactiveType === 'snowman' || interactiveType === 'gift') {
       this.onOpenLetter();
     }
@@ -4570,9 +4627,84 @@ export class ChristmasSceneController {
     }
   }
 
+  /**
+   * Chế độ "Thước phim kỷ niệm" (Auto Camera Tour):
+   * Camera lướt chậm quanh cây thông, dừng nhẹ trước từng khung ảnh kèm hiện lời chúc riêng.
+   */
+  startMemoryTour() {
+    if (!this.photoFrames.length) return;
+    this.introFly.active = false;
+    this.tour.active = true;
+    this.tour.photoIndex = 0;
+    this.controls.enabled = false;
+    this.controls.autoRotate = false;
+    this._setupTourTarget(0);
+  }
+
+  stopMemoryTour() {
+    if (!this.tour.active) return;
+    this.tour.active = false;
+    this.controls.enabled = true;
+    this.controls.autoRotate = !this.paused;
+    this.onTourStep({ active: false, photoIndex: this.tour.photoIndex });
+  }
+
+  _setupTourTarget(index) {
+    const frame = this.photoFrames[index];
+    if (!frame) return;
+
+    const framePos = new THREE.Vector3();
+    frame.group.getWorldPosition(framePos);
+    const outDir = new THREE.Vector3(framePos.x, 0, framePos.z);
+    if (outDir.lengthSq() < 0.001) outDir.set(0, 0, 1);
+    outDir.normalize();
+
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = this.container.clientHeight || window.innerHeight;
+    const isPortrait = width / Math.max(height, 1) < 0.85;
+    const viewDist = isPortrait ? 3.55 : 2.85;
+
+    this.tour.startPos.copy(this.camera.position);
+    this.tour.startTarget.copy(this.controls.target);
+    this.tour.endPos
+      .copy(framePos)
+      .addScaledVector(outDir, viewDist)
+      .add(new THREE.Vector3(0, 0.1, 0));
+    this.tour.endTarget.copy(framePos);
+    this.tour.phase = 'move';
+    this.tour.elapsed = 0;
+
+    this.onTourStep({ active: true, photoIndex: index });
+  }
+
+  _updateMemoryTour(delta) {
+    if (!this.tour.active || this.paused) return;
+
+    this.tour.elapsed += delta;
+    if (this.tour.phase === 'move') {
+      const t = Math.min(this.tour.elapsed / this.tour.moveDuration, 1);
+      // Easing cubic in-out mượt mà
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      this.camera.position.lerpVectors(this.tour.startPos, this.tour.endPos, eased);
+      this.controls.target.lerpVectors(this.tour.startTarget, this.tour.endTarget, eased);
+
+      if (t >= 1) {
+        this.tour.phase = 'hold';
+        this.tour.elapsed = 0;
+      }
+    } else if (this.tour.phase === 'hold') {
+      if (this.tour.elapsed >= this.tour.holdDuration) {
+        const nextIdx = (this.tour.photoIndex + 1) % this.photoFrames.length;
+        this.tour.photoIndex = nextIdx;
+        this._setupTourTarget(nextIdx);
+      }
+    }
+  }
+
   setPaused(paused) {
     this.paused = paused;
-    if (!this.introFly.active) {
+    if (!this.introFly.active && !this.tour.active) {
       this.controls.autoRotate = !paused;
     }
     if (paused) {
@@ -4618,6 +4750,9 @@ export class ChristmasSceneController {
 
     // Camera intro fly-in mượt mà khi vừa mở khóa
     this._updateIntroFlyIn(delta);
+
+    // Chế độ Thước phim kỷ niệm (Auto Camera Tour)
+    this._updateMemoryTour(delta);
 
     // Cực quang uốn lượn
     for (let i = 0; i < this.auroraMaterials.length; i++) {
@@ -4762,6 +4897,13 @@ export class ChristmasSceneController {
       this.penguin.group.rotation.y = -0.45 + Math.sin(elapsed * 0.65) * 0.35;
       this.penguin.leftFlipper.rotation.z = Math.sin(elapsed * 3.8) * 0.18;
       this.penguin.rightFlipper.rotation.z = -Math.sin(elapsed * 3.8) * 0.18;
+    }
+
+    // Hào quang dịu nhẹ của 2 hộp quà bí mật (Voucher tình yêu)
+    for (let i = 0; i < this.glowingGiftAuras.length; i++) {
+      const ga = this.glowingGiftAuras[i];
+      const pulse = 1 + Math.sin(elapsed * 2.5 + ga.phase) * 0.14;
+      ga.sprite.scale.set(ga.baseScale * pulse, ga.baseScale * pulse, 1);
     }
 
     // Vài hộp quà nhỏ thỉnh thoảng rung nhẹ tạo cảm giác bất ngờ

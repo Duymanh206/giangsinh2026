@@ -2097,3 +2097,267 @@ body,
     opacity: 1;
   }
 }
+
+/* ==========================================================================
+   8. PRELOADER, THƯỚC PHIM KỶ NIỆM (AUTO TOUR) & VOUCHER TÌNH YÊU
+   ========================================================================== */
+
+.preloader-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #11264a 0%, #050d1d 78%);
+  opacity: 1;
+  transition: opacity 0.55s ease;
+  will-change: opacity;
+}
+
+.preloader-overlay.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.preloader-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+}
+
+.preloader-spinner-wrap {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preloader-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 224, 145, 0.2);
+  border-top-color: #ffd76b;
+  animation: music-ring-spin 1.15s linear infinite;
+}
+
+.preloader-star {
+  color: #ffe394;
+  font-size: 22px;
+  text-shadow: 0 0 14px rgba(255, 215, 110, 0.85);
+}
+
+.preloader-text {
+  margin: 0;
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.12rem, 3vw, 1.38rem);
+  color: #f6efe0;
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Nút Thước phim kỷ niệm */
+.hud-icon-btn--tour {
+  color: #bfe4ff;
+}
+
+.hud-icon-btn--tour.is-active {
+  color: #ffe18c;
+  border-color: rgba(255, 218, 120, 0.85);
+  background: rgba(34, 64, 112, 0.78);
+  box-shadow: 0 0 18px rgba(255, 215, 115, 0.36);
+}
+
+/* Banner lời chúc chạy theo Thước phim kỷ niệm */
+.tour-caption-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 25;
+  width: min(460px, 90vw);
+  padding: 11px 16px 13px;
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    rgba(15, 32, 64, 0.78) 0%,
+    rgba(28, 22, 54, 0.74) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 224, 145, 0.45);
+  box-shadow: 0 16px 36px rgba(4, 12, 30, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  animation: modal-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tour-caption-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: rgba(255, 228, 165, 0.9);
+}
+
+.tour-stop-btn {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tour-stop-btn:hover {
+  background: rgba(220, 48, 66, 0.65);
+}
+
+.tour-caption-text {
+  margin: 0;
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.06rem, 2.5vw, 1.24rem);
+  line-height: 1.42;
+  color: #fff8ea;
+  text-align: center;
+  animation: caption-reveal 0.35s ease;
+}
+
+/* Popup Voucher / Phiếu quà tặng tình yêu */
+.voucher-ticket {
+  max-width: 430px;
+  padding: 26px 24px 22px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  background:
+    radial-gradient(circle at top center, rgba(255, 255, 255, 0.85), transparent 55%),
+    linear-gradient(180deg, #fffaf0 0%, #fae9cb 100%);
+  border: 3.5px dashed #cf9c52;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.5),
+    0 0 32px rgba(255, 215, 130, 0.22);
+}
+
+.voucher-perforation {
+  position: absolute;
+  inset: 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(196, 152, 86, 0.35);
+  pointer-events: none;
+}
+
+.voucher-badge-pill {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #d62236, #a91829);
+  color: #fff8ea;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  box-shadow: 0 4px 12px rgba(170, 24, 41, 0.3);
+}
+
+.voucher-icon-circle {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #e2bc7a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.95rem;
+  box-shadow: 0 8px 18px rgba(120, 78, 30, 0.14);
+}
+
+.voucher-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.16rem, 2.8vw, 1.42rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: #961e2e;
+}
+
+.voucher-desc {
+  margin: 0;
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.06rem, 2.3vw, 1.2rem);
+  line-height: 1.5;
+  color: #4f3421;
+}
+
+.voucher-divider {
+  width: 80%;
+  border-top: 1.5px dashed rgba(190, 142, 74, 0.48);
+  padding-top: 6px;
+  color: #c98e35;
+  font-size: 0.78rem;
+  letter-spacing: 0.2em;
+}
+
+.voucher-note {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #8c5c2d;
+}
+
+.voucher-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.voucher-btn {
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.voucher-btn--claim {
+  border: none;
+  background: linear-gradient(135deg, #d92638, #b51a2a);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(181, 26, 42, 0.32);
+}
+
+.voucher-btn--claim.is-claimed {
+  background: linear-gradient(135deg, #1b8a4b, #146b39);
+  box-shadow: 0 6px 16px rgba(27, 138, 75, 0.3);
+}
+
+.voucher-btn--next {
+  border: 1.5px solid #d4aa63;
+  background: rgba(255, 255, 255, 0.85);
+  color: #7c4d20;
+}
+
+.voucher-btn:hover {
+  transform: translateY(-1px);
+}

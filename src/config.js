@@ -171,6 +171,40 @@ export const CONFIG = {
   },
 
   /* ==========================================================================
+   * 5B. PHIẾU QUÀ TẶNG / VOUCHER TÌNH YÊU (mở khi bấm vào hộp quà phát sáng)
+   * ========================================================================== */
+  loveVouchers: [
+    {
+      badge: 'SPECIAL COUPON ♥ 01',
+      title: '1 buổi đi ăn món em thích cùng anh ♥',
+      description: 'Bất cứ món gì em thèm — lẩu, nướng hay trà sữa — anh đều sẵn sàng đưa em đi ngay lập tức!',
+      note: 'Có giá trị vô thời hạn • Chỉ dành riêng cho em',
+      icon: '🍽️',
+    },
+    {
+      badge: 'SPECIAL COUPON ♥ 02',
+      title: '1 cái ôm thật chặt bất cứ khi nào em cần',
+      description: 'Dù trời lạnh hay những ngày em thấy mệt mỏi, chỉ cần nói với anh, anh sẽ ở bên ôm em thật ấm.',
+      note: 'Áp dụng mọi lúc, mọi nơi • Không giới hạn số lần',
+      icon: '🫂',
+    },
+    {
+      badge: 'SPECIAL COUPON ♥ 03',
+      title: '1 buổi hẹn hò & xem phim cuối tuần ✨',
+      description: 'Em chọn bộ phim em thích, còn bắp nước, vé xem phim và cả buổi tối lãng mạn cứ để anh lo!',
+      note: 'Kèm theo nụ cười và cái nắm tay suốt buổi ♥',
+      icon: '🎬',
+    },
+    {
+      badge: 'SPECIAL COUPON ♥ 04',
+      title: '1 điều ước nhỏ xinh hoàn toàn miễn phí 🎁',
+      description: 'Hôm nay em là công chúa — mọi yêu cầu dễ thương của em đều được anh duyệt ngay không cần suy nghĩ!',
+      note: 'Quà Giáng sinh đặc biệt từ anh ♥',
+      icon: '👑',
+    },
+  ],
+
+  /* ==========================================================================
    * 6. LỜI CHÚC RIÊNG CHO TỪNG BỨC ẢNH (hiện phía dưới ảnh khi mở Lightbox)
    *    Mỗi dòng tương ứng với thứ tự bức ảnh thứ 1, 2, 3... trong public/images/
    *    Bạn có thể tự do sửa từng câu theo kỷ niệm của hai đứa nhé!

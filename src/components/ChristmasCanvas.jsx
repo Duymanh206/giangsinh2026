@@ -6,6 +6,8 @@ export default function ChristmasCanvas({
   isPaused,
   onSelectPhoto,
   onOpenLetter,
+  onOpenVoucher,
+  onTourStep,
   onBubblePosition,
   onUserInteract,
   sceneApiRef,
@@ -15,6 +17,8 @@ export default function ChristmasCanvas({
   const callbacksRef = useRef({
     onSelectPhoto,
     onOpenLetter,
+    onOpenVoucher,
+    onTourStep,
     onBubblePosition,
     onUserInteract,
   });
@@ -23,10 +27,19 @@ export default function ChristmasCanvas({
     callbacksRef.current = {
       onSelectPhoto,
       onOpenLetter,
+      onOpenVoucher,
+      onTourStep,
       onBubblePosition,
       onUserInteract,
     };
-  }, [onSelectPhoto, onOpenLetter, onBubblePosition, onUserInteract]);
+  }, [
+    onSelectPhoto,
+    onOpenLetter,
+    onOpenVoucher,
+    onTourStep,
+    onBubblePosition,
+    onUserInteract,
+  ]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -38,6 +51,8 @@ export default function ChristmasCanvas({
       santaSleigh: CONFIG.santaSleigh,
       onSelectPhoto: (index) => callbacksRef.current.onSelectPhoto(index),
       onOpenLetter: () => callbacksRef.current.onOpenLetter(),
+      onOpenVoucher: (vIdx) => callbacksRef.current.onOpenVoucher?.(vIdx),
+      onTourStep: (state) => callbacksRef.current.onTourStep?.(state),
       onBubblePosition: (pos) => callbacksRef.current.onBubblePosition(pos),
       onUserInteract: () => callbacksRef.current.onUserInteract?.(),
     });
