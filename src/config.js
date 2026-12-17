@@ -2,7 +2,14 @@ import { discoveredImages, discoveredMusic } from 'virtual:public-assets';
 
 /**
  * ============================================================================
- * CẤU HÌNH THIỆP GIÁNG SINH 3D (Dễ dàng chỉnh sửa tại đây)
+ * CẤU HÌNH THIỆP GIÁNG SINH 3D — CHỈNH SỬA DỄ DÀNG TẠI FILE NÀY
+ * ----------------------------------------------------------------------------
+ * Mục lục nhanh:
+ *   1. Mật khẩu mở khóa & Tiêu đề chính  -> CONFIG.passcode, CONFIG.title
+ *   2. Nhạc nền & Tốc độ ông già Noel    -> CONFIG.music, CONFIG.santaSleigh
+ *   3. Lời nhắn bong bóng người tuyết    -> CONFIG.snowmanMessages
+ *   4. BỨC THƯ CHUNG gửi người yêu       -> CONFIG.letter
+ *   5. LỜI CHÚC RIÊNG CHO TỪNG BỨC ẢNH   -> CONFIG.photoCaptions
  * ============================================================================
  */
 
@@ -32,11 +39,20 @@ const DEFAULT_IMAGES = [
 const RESOLVED_IMAGES =
   discoveredImages && discoveredImages.length > 0 ? discoveredImages : DEFAULT_IMAGES;
 
-export const CONFIG = {
-  // Mật khẩu 4 chữ số để mở khóa màn hình
-  passcode: '2512',
+// Lời chúc ngọt ngào mặc định (tự động dùng nếu bạn thêm ảnh mới mà chưa kịp ghi chú thích)
+const FALLBACK_ROMANTIC_CAPTIONS = [
+  'Nụ cười của em làm sáng bừng cả mùa đông ♥',
+  'Cảm ơn em vì đã luôn ở bên cạnh anh ✨',
+  'Mãi luôn rạng rỡ và hạnh phúc em nhé! ♥',
+  'Có em bên cạnh, ngày lạnh nhất cũng hóa thật ấm áp ❄️♥',
+  'Thế giới của anh trở nên dịu dàng hơn từ ngày có em 🎄',
+];
 
-  // Tiêu đề chính trên màn hình khóa & hiệu ứng mở màn
+export const CONFIG = {
+  /* ==========================================================================
+   * 1. MẬT KHẨU MỞ KHÓA & TIÊU ĐỀ CHÍNH
+   * ========================================================================== */
+  passcode: '2512',
   title: 'MERRY CHRISTMAS',
   subtitle: 'Gửi người anh thương nhất mùa đông này ♥',
 
@@ -49,37 +65,45 @@ export const CONFIG = {
   // Danh sách toàn bộ ảnh treo trên cây thông và hiển thị trong Lightbox
   images: RESOLVED_IMAGES,
 
-  // Nhạc nền: tự động lấy file .mp3 đầu tiên trong thư mục public/music/
-  // Hoặc bạn có thể gán cứng đường dẫn, ví dụ: '/music/christmas.mp3'
+  /* ==========================================================================
+   * 2. NHẠC NỀN & TỐC ĐỘ BAY CỦA ÔNG GIÀ NOEL
+   * ========================================================================== */
   music: {
+    // Tự động nhận file .mp3 trong public/music/ (hoặc gán cứng '/music/ten-bai-hat.mp3')
     src: discoveredMusic && discoveredMusic.length > 0 ? discoveredMusic[0] : null,
-    volume: 0.45,
-    // Nếu chưa có file .mp3 trong public/music/, phát giai điệu hộp nhạc Giáng sinh nhẹ nhàng
+    volume: 0.48,
     enableFallbackMusicBox: true,
   },
 
-  // Cấu hình hiệu ứng Ông già Noel & Cỗ xe tuần lộc bay trên bầu trời đêm
   santaSleigh: {
     enabled: true,
-    // Tốc độ bay (radian/giây — tăng để bay nhanh hơn, giảm để bay chậm dịu hơn)
-    speed: 0.16,
-    orbitRadiusX: 19.5,
-    orbitRadiusZ: 14.5,
+    // Tốc độ bay qua lại hai chiều trên bầu trời (radian/giây — tăng để bay nhanh hơn)
+    speed: 0.24,
+    // Độ rộng vòng cung bay ngang bầu trời (trái <-> phải)
+    spanX: 21.5,
+    // Độ sâu vòng lượn phía sau cây thông & mặt trăng
+    centerZ: -11.5,
+    depthZ: 4.8,
+    // Độ cao vòng cung bay trên bầu trời
     baseHeight: 10.6,
-    arcAmplitude: 1.9,
+    arcHeight: 1.85,
   },
 
-  // Các dòng lời nhắn ngắn lần lượt hiện trên bong bóng chat của người tuyết
+  /* ==========================================================================
+   * 3. LỜI NHẮN BONG BÓNG CHAT PHÍA TRÊN ĐẦU NGƯỜI TUYẾT
+   * ========================================================================== */
   snowmanMessages: [
     'Chào cô gái xinh đẹp! ⛄♥',
-    'Nhìn lên bầu trời kìa, ông già Noel đang bay qua đó! 🛷✨',
+    'Nhìn lên trời kìa, ông già Noel đang bay qua lại đó! 🛷✨',
     'Bấm vào tớ để mở bức thư anh gửi em nhé! 💌',
-    'Chạm vào từng khung ảnh trên cây thông để xem kỷ niệm nha! 📸',
+    'Chạm vào từng bức ảnh trên cây thông để đọc lời chúc riêng nha! 📸',
     'Merry Christmas, yêu em thật nhiều! ♥❄️',
   ],
   snowmanMessageIntervalMs: 3600,
 
-  // Nội dung bức thư tình khi bấm vào người tuyết / bong bóng chat / hộp quà
+  /* ==========================================================================
+   * 4. BỨC THƯ CHUNG GỬI NGƯỜI YÊU (mở khi bấm vào người tuyết / bong bóng chat)
+   * ========================================================================== */
   letter: {
     title: 'Gửi người anh thương nhất ♥',
     paragraphs: [
@@ -91,6 +115,44 @@ export const CONFIG = {
     ],
     typewriterSpeedMs: 30,
   },
+
+  /* ==========================================================================
+   * 5. LỜI CHÚC RIÊNG CHO TỪNG BỨC ẢNH (hiện phía dưới ảnh khi mở Lightbox)
+   *    Mỗi dòng tương ứng với thứ tự bức ảnh thứ 1, 2, 3... trong public/images/
+   *    Bạn có thể tự do sửa từng câu theo kỷ niệm của hai đứa nhé!
+   * ========================================================================== */
+  photoCaptions: [
+    'Nụ cười của em làm sáng bừng cả mùa đông ♥',
+    'Cảm ơn em vì đã luôn ở bên cạnh và sưởi ấm trái tim anh ✨',
+    'Mãi luôn rạng rỡ, hồn nhiên và hạnh phúc em nhé! ♥',
+    'Khoảnh khắc nhỏ bé bên em là điều quý giá nhất với anh 🎄',
+    'Giữa mùa đông lạnh giá, chỉ cần nhìn thấy em là thấy ấm áp rồi ❄️♥',
+    'Chúc cô gái anh thương luôn bình an và gặp thật nhiều điều dịu dàng ✨',
+    'Mỗi tấm ảnh của em đều là một kỷ niệm ngọt ngào anh muốn giữ mãi ♥',
+    'Cảm ơn em đã bước vào cuộc đời anh và làm mọi ngày đều đáng nhớ 🌟',
+    'Mong rằng nụ cười xinh đẹp này sẽ mãi nở trên môi em mỗi ngày ♥',
+    'Không cần quà Giáng sinh gì cả, vì có em đã là món quà tuyệt nhất rồi 🎁♥',
+    'Chỉ mong thật nhiều mùa Noel sau nữa, chúng ta vẫn luôn bên nhau ⛄✨',
+    'Em lúc nào cũng xinh đẹp và đáng yêu theo cách thật riêng của mình ♥',
+    'Chúc cho mọi ước mơ nhỏ xinh của em mùa đông này đều thành hiện thực 🌠',
+    'Ở bên em, từng giây phút bình thường nhất cũng trở nên thật đặc biệt ♥',
+    'Gửi đến em ngàn cái ôm thật ấm cho những ngày đông se lạnh 🧣♥',
+    'Mong ánh mắt em luôn lấp lánh niềm vui như ánh đèn đêm Giáng sinh ✨',
+    'Anh luôn tự hào và trân trọng từng khoảnh khắc chúng mình có nhau ♥',
+    'Dù ngoài kia có lạnh đến đâu, anh vẫn luôn là chốn ấm áp của em 🔥♥',
+    'Merry Christmas cô gái nhỏ của anh — yêu em thật nhiều! ♥🎄',
+  ],
 };
+
+/**
+ * Lấy lời chúc riêng cho bức ảnh theo chỉ số (tự gắn lời chúc mặc định nếu thiếu)
+ */
+export function getPhotoCaption(index) {
+  const custom = CONFIG.photoCaptions?.[index];
+  if (typeof custom === 'string' && custom.trim().length > 0) {
+    return custom;
+  }
+  return FALLBACK_ROMANTIC_CAPTIONS[index % FALLBACK_ROMANTIC_CAPTIONS.length];
+}
 
 export default CONFIG;

@@ -949,11 +949,27 @@ body,
   filter: drop-shadow(0 2px 4px rgba(100, 72, 36, 0.18));
 }
 
-/* --- Lightbox xem ảnh lớn --- */
+/* --- Lightbox xem ảnh lớn sáng rõ kèm lời chúc riêng từng ảnh --- */
+.modal-backdrop--lightbox {
+  background: radial-gradient(circle at center, rgba(24, 44, 78, 0.54) 0%, rgba(6, 14, 30, 0.72) 100%);
+}
+
 .lightbox-card {
-  max-width: 500px;
+  max-width: 530px;
   display: flex;
   flex-direction: column;
+  background:
+    radial-gradient(circle at top center, rgba(255, 255, 255, 0.9), transparent 58%),
+    linear-gradient(180deg, #fffdf8 0%, #fbf1dc 100%);
+  border: 4px solid #d4aa63;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.48),
+    0 0 42px rgba(255, 224, 150, 0.24),
+    0 0 0 2px rgba(255, 252, 242, 0.9) inset;
+}
+
+.lightbox-header {
+  padding: 15px 24px 9px;
 }
 
 .lightbox-stage {
@@ -961,17 +977,19 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 22px 10px;
+  padding: 14px 22px 8px;
 }
 
 .lightbox-photo-frame {
   width: 100%;
-  max-height: min(64vh, 520px);
-  border-radius: 14px;
-  padding: 7px;
-  background: #ffffff;
-  border: 1.5px solid rgba(196, 160, 102, 0.55);
-  box-shadow: 0 10px 26px rgba(74, 48, 20, 0.16);
+  max-height: min(58vh, 470px);
+  border-radius: 16px;
+  padding: 8px;
+  background: linear-gradient(145deg, #ffffff 0%, #fffaf0 100%);
+  border: 2px solid #e0be7c;
+  box-shadow:
+    0 12px 30px rgba(74, 48, 20, 0.18),
+    0 0 18px rgba(255, 224, 140, 0.32);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -980,13 +998,46 @@ body,
 
 .lightbox-photo-img {
   max-width: 100%;
-  max-height: min(60vh, 496px);
+  max-height: min(54vh, 448px);
   width: auto;
   height: auto;
   object-fit: contain;
   border-radius: 10px;
   display: block;
+  filter: brightness(1.04) contrast(1.03);
   animation: fade-in-fast 0.25s ease;
+}
+
+.lightbox-caption-wrap {
+  padding: 10px 26px 4px;
+  text-align: center;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox-caption {
+  margin: 0;
+  font-family: var(--font-letter);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(1.12rem, 2.5vw, 1.32rem);
+  line-height: 1.48;
+  color: #7c2432;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  animation: caption-reveal 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes caption-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .lightbox-nav-btn {

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import CONFIG from '../config';
+import CONFIG, { getPhotoCaption } from '../config';
 
 export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
   const images = CONFIG.images || [];
@@ -23,6 +23,8 @@ export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
   }, [activeIndex, images.length, isOpen, onChangeIndex, onClose]);
 
   if (!isOpen) return null;
+
+  const currentCaption = getPhotoCaption(activeIndex);
 
   const handlePrev = () => {
     onChangeIndex((activeIndex - 1 + images.length) % images.length);
@@ -50,7 +52,7 @@ export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
 
   return (
     <div
-      className="modal-backdrop"
+      className="modal-backdrop modal-backdrop--lightbox"
       role="dialog"
       aria-modal="true"
       aria-label="Xem ảnh kỷ niệm Giáng sinh"
@@ -71,7 +73,7 @@ export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
           ✕
         </button>
 
-        <header className="parchment-header">
+        <header className="parchment-header lightbox-header">
           <h2 className="parchment-title">
             <span className="parchment-star">★</span>
             <span>{CONFIG.title}</span>
@@ -95,7 +97,7 @@ export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
             <img
               key={images[activeIndex]}
               src={images[activeIndex]}
-              alt={`Kỷ niệm Giáng sinh ${activeIndex + 1}`}
+              alt={currentCaption}
               className="lightbox-photo-img"
               draggable={false}
             />
@@ -111,6 +113,13 @@ export default function PhotoLightbox({ activeIndex, onClose, onChangeIndex }) {
               ›
             </button>
           )}
+        </div>
+
+        {/* Lời chúc riêng lãng mạn của đúng bức ảnh đang xem */}
+        <div className="lightbox-caption-wrap">
+          <p key={`cap-${activeIndex}`} className="lightbox-caption">
+            “{currentCaption}”
+          </p>
         </div>
 
         <footer className="lightbox-footer">
