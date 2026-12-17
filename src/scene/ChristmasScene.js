@@ -167,6 +167,30 @@ function createSparkleTexture() {
 }
 
 /**
+ * Tạo vòng sáng hào quang mảnh (Halo Ring) dịu mắt cho mặt trăng & ngôi sao đỉnh cây
+ */
+function createHaloRingTexture(ringColor = 'rgba(255, 240, 185, 0.52)') {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const c = size / 2;
+
+  const grad = ctx.createRadialGradient(c, c, c * 0.48, c, c, c * 0.94);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  grad.addColorStop(0.45, ringColor);
+  grad.addColorStop(0.62, 'rgba(255, 246, 210, 0.14)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
  * Tạo texture ánh sáng hào quang (ngôi sao, mặt trăng, đèn đường, mũi tuần lộc, khung ảnh)
  */
 function createGlowTexture(innerColor, midColor, outerColor = 'rgba(0,0,0,0)') {
@@ -1370,10 +1394,15 @@ function createCozyFireplace() {
   fireGlow.scale.set(1.25, 1.12, 1);
   group.add(fireGlow);
 
-  // Ánh lửa cam vàng dịu nhẹ hắt xuống nền tuyết (giảm 65% để tuyết không bị chói trắng)
-  const fireLight = new THREE.PointLight(0xff8c32, 1.32, 7.2, 1.75);
-  fireLight.position.set(0, 0.82, 0.72);
-  group.add(fireLight);
+    // Ánh lửa cam vàng dịu nhẹ hắt xuống nền tuyết
+    const fireLight = new THREE.PointLight(0xff8c32, 1.32, 7.2, 1.75);
+    fireLight.position.set(0, 0.82, 0.72);
+    group.add(fireLight);
+
+    // Vầng sáng ấm (Warm Rim Light) nhẹ tỏa ra từ cửa lò sưởi hắt lên các viên đá lát đường phía trước
+    const hearthRimLight = new THREE.PointLight(0xffa64d, 0.95, 6.2, 1.65);
+    hearthRimLight.position.set(0.15, 0.55, 1.35);
+    group.add(hearthRimLight);
 
   // 3 chiếc tất Giáng sinh đỏ trắng treo dọc trên thành lò sưởi
   const stockings = [];
@@ -2488,6 +2517,20 @@ export class ChristmasSceneController {
     moonHalo.scale.set(10.5, 10.5, 1);
     this.scene.add(moonHalo);
 
+    // Vòng sáng hào quang mảnh dịu dàng bao quanh mặt trăng
+    this.moonHaloRing = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createHaloRingTexture('rgba(230, 244, 255, 0.42)'),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      })
+    );
+    this.moonHaloRing.position.copy(moonPos);
+    this.moonHaloRing.scale.set(7.4, 7.4, 1);
+    this.scene.add(this.moonHaloRing);
+
     const starCount = 520;
     const starPositions = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
@@ -2932,6 +2975,19 @@ export class ChristmasSceneController {
     this.starGlow.scale.set(2.15, 2.15, 1);
     this.treeGroup.add(this.starGlow);
 
+    // Vòng sáng hào quang mảnh bao quanh ngôi sao vàng đỉnh cây thông
+    this.starHaloRing = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createHaloRingTexture('rgba(255, 232, 150, 0.55)'),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    this.starHaloRing.position.set(0, 6.28, 0);
+    this.starHaloRing.scale.set(1.75, 1.75, 1);
+    this.treeGroup.add(this.starHaloRing);
+
     this.starLight = new THREE.PointLight(0xffd76b, 1.55, 9.5, 1.65);
     this.starLight.position.set(0, 6.32, 0);
     this.treeGroup.add(this.starLight);
@@ -3298,22 +3354,31 @@ export class ChristmasSceneController {
   }
 
   /**
-   * Ông già Noel & Cỗ xe tuần lộc bay qua bay lại hai chiều ngay trên đỉnh ngôi sao cây thông & ngang tầm mặt trăng
+   * Ông già Noel & Cỗ xe tuần lộc bay qua lại hai chiều mượt mà (không lật xe, không rung lắc):
+   * - Chỉ đổi hướng bay khi cỗ xe đã bay ra ngoài mép màn hình
+   * - Khóa chặt trục rotation.x = 0, nghiêng rotation.z tối đa ±0.04 rad
    */
   _buildSantaSleigh() {
     if (!this.santaConfig?.enabled) return;
 
     const scale = this.santaConfig.scale ?? 1.65;
     this.santaEnsemble = createSantaSleighEnsemble(scale);
-    this.santaPhase = -Math.PI * 0.22;
+
+    this.santaTurnLimit = 19.5;
+    this.santaX = -8.5; // Bắt đầu ở cánh trái đang bay ngang qua đỉnh cây thông
+    this.santaDir = 1; // 1 = bay sang phải (+X), -1 = bay sang trái (-X)
+    this.santaBaseScale = scale;
+
+    this.santaEnsemble.root.rotation.set(0, Math.PI / 2, 0);
     this.scene.add(this.santaEnsemble.root);
 
-    const trailCount = 150;
+    // Dải sao bụi vàng (Fairy Dust Trail) mượt mà kéo dài phía sau cỗ xe
+    const trailCount = 220;
     const positions = new Float32Array(trailCount * 3);
     const colors = new Float32Array(trailCount * 3);
     this.trailMeta = Array.from({ length: trailCount }, () => ({
       age: 99,
-      life: 2.3,
+      life: 2.6,
       vx: 0,
       vy: 0,
       vz: 0,
@@ -3332,11 +3397,11 @@ export class ChristmasSceneController {
     this.santaTrailPoints = new THREE.Points(
       trailGeo,
       new THREE.PointsMaterial({
-        size: 0.44,
+        size: 0.48,
         map: createSparkleTexture(),
         vertexColors: true,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.92,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
@@ -3344,59 +3409,62 @@ export class ChristmasSceneController {
     this.scene.add(this.santaTrailPoints);
   }
 
-  _getSantaArcPoint(phase, outVec) {
-    const spanX = this.santaConfig.spanX ?? 11.8;
+  _updateSantaSleigh(delta, elapsed) {
+    if (!this.santaEnsemble) return;
+
+    const linearSpeed = Math.max(1.8, (this.santaConfig.speed ?? 0.22) * 13.5);
+    this.santaX += this.santaDir * linearSpeed * delta;
+
+    // Chỉ đổi chiều khi cỗ xe đã bay ra hẳn ngoài mép màn hình -> tuyệt đối không bị lật đột ngột
+    if (this.santaX >= this.santaTurnLimit) {
+      this.santaX = this.santaTurnLimit;
+      this.santaDir = -1;
+    } else if (this.santaX <= -this.santaTurnLimit) {
+      this.santaX = -this.santaTurnLimit;
+      this.santaDir = 1;
+    }
+
+    const normX = this.santaX / this.santaTurnLimit; // [-1, 1]
     const centerZ = this.santaConfig.centerZ ?? -7.6;
     const depthZ = this.santaConfig.depthZ ?? 2.2;
     const baseH = this.santaConfig.baseHeight ?? 7.55;
     const arcH = this.santaConfig.arcHeight ?? 0.55;
 
-    const x = Math.sin(phase) * spanX;
-    const z = centerZ + Math.cos(phase) * depthZ;
-    const y = baseH + Math.cos(phase) * arcH * 0.65 + Math.cos(phase * 2.0) * (arcH * 0.35);
-    return outVec.set(x, y, z);
-  }
-
-  _updateSantaSleigh(delta, elapsed) {
-    if (!this.santaEnsemble) return;
-
-    const speed = this.santaConfig.speed ?? 0.24;
-    this.santaPhase += speed * delta;
-
-    const curPos = this._getSantaArcPoint(this.santaPhase, new THREE.Vector3());
-    const nextPos = this._getSantaArcPoint(this.santaPhase + 0.035, new THREE.Vector3());
+    // Đường cong vòng cung êm ái ngang qua trên đỉnh cây thông & trước mặt trăng
+    const z = centerZ + (1 - normX * normX) * depthZ;
+    const y = baseH + Math.cos(normX * (Math.PI / 2)) * arcH + Math.sin(elapsed * 1.2) * 0.15;
 
     const { root, reindeers, trailEmitter, santaRightArm } = this.santaEnsemble;
-    // Xe trượt hơi nhấp nhô nhẹ theo sóng khi bay qua bầu trời
-    curPos.y += Math.sin(elapsed * 3.1) * 0.16;
-    root.position.copy(curPos);
-    // Tự động xoay đúng hướng đầu đàn tuần lộc theo chiều bay (kể cả khi quay đầu bay ngược lại)
-    root.lookAt(nextPos);
+    root.position.set(this.santaX, y, z);
 
-    // Nghiêng nhẹ cánh xe khi vào cua quay đầu hai đầu trời cho tự nhiên
-    const bankAmount = Math.sin(this.santaPhase) * 0.22;
-    root.rotation.z += bankAmount;
+    // Khóa chặt trục X = 0, hướng Y theo chiều bay (+X hoặc -X), nghiêng Z tối đa ±0.04 rad
+    const targetYaw = this.santaDir === 1 ? Math.PI / 2 : -Math.PI / 2;
+    root.rotation.x = 0;
+    root.rotation.y = targetYaw;
+    root.rotation.z = Math.sin(elapsed * 0.9) * 0.035;
 
+    // Chân tuần lộc nhún nhịp đều và êm ái, không rung lắc
     reindeers.forEach((rd) => {
-      const gallop = elapsed * 8.4 + rd.phase;
-      rd.group.position.y = rd.baseY + Math.sin(gallop) * 0.12;
+      const gallop = elapsed * 5.2 + rd.phase;
+      rd.group.position.y = rd.baseY + Math.sin(gallop) * 0.06;
       rd.legs.forEach((leg) => {
         const phaseOffset = leg.isFront ? 0 : Math.PI;
-        leg.pivot.rotation.x = Math.sin(gallop + phaseOffset) * 0.58;
+        leg.pivot.rotation.x = Math.sin(gallop + phaseOffset) * 0.42;
       });
     });
 
     if (santaRightArm) {
-      santaRightArm.rotation.z = -0.65 + Math.sin(elapsed * 4.5) * 0.28;
+      santaRightArm.rotation.z = -0.65 + Math.sin(elapsed * 2.6) * 0.18;
     }
 
+    // Dải sao bụi vàng (Fairy Dust Trail) mượt mà kéo dài phía sau cỗ xe
     if (this.santaTrailPoints) {
       const posAttr = this.santaTrailPoints.geometry.attributes.position;
       const colAttr = this.santaTrailPoints.geometry.attributes.color;
       const posArr = posAttr.array;
       const colArr = colAttr.array;
 
-      this.trailSpawnAccum += delta * 75;
+      this.trailSpawnAccum += delta * 72;
       const emitterPos = new THREE.Vector3();
       trailEmitter.getWorldPosition(emitterPos);
 
@@ -3407,14 +3475,14 @@ export class ChristmasSceneController {
 
         const m = this.trailMeta[idx];
         m.age = 0;
-        m.life = 2.0 + Math.random() * 1.4;
-        m.vx = (Math.random() - 0.5) * 0.6;
-        m.vy = -(0.5 + Math.random() * 0.8);
-        m.vz = (Math.random() - 0.5) * 0.6;
+        m.life = 2.4 + Math.random() * 1.4;
+        m.vx = -this.santaDir * (0.25 + Math.random() * 0.35);
+        m.vy = -(0.32 + Math.random() * 0.48);
+        m.vz = (Math.random() - 0.5) * 0.35;
 
-        posArr[idx * 3] = emitterPos.x + (Math.random() - 0.5) * 0.72;
-        posArr[idx * 3 + 1] = emitterPos.y + (Math.random() - 0.5) * 0.36;
-        posArr[idx * 3 + 2] = emitterPos.z + (Math.random() - 0.5) * 0.72;
+        posArr[idx * 3] = emitterPos.x + (Math.random() - 0.5) * 0.55;
+        posArr[idx * 3 + 1] = emitterPos.y + (Math.random() - 0.5) * 0.28;
+        posArr[idx * 3 + 2] = emitterPos.z + (Math.random() - 0.5) * 0.55;
       }
 
       for (let i = 0; i < this.trailMeta.length; i++) {
@@ -3432,11 +3500,11 @@ export class ChristmasSceneController {
         posArr[i * 3 + 1] += m.vy * delta;
         posArr[i * 3 + 2] += m.vz * delta;
 
-        const twinkle = 0.65 + 0.35 * Math.sin(elapsed * 14 + i * 1.9);
-        const fade = (1 - progress) * (1 - progress) * twinkle;
+        const twinkle = 0.7 + 0.3 * Math.sin(elapsed * 10 + i * 1.7);
+        const fade = Math.pow(1 - progress, 1.55) * twinkle;
         colArr[i * 3] = 1.0 * fade;
-        colArr[i * 3 + 1] = (0.87 - progress * 0.16) * fade;
-        colArr[i * 3 + 2] = (0.42 - progress * 0.22) * fade;
+        colArr[i * 3 + 1] = (0.88 - progress * 0.14) * fade;
+        colArr[i * 3 + 2] = (0.48 - progress * 0.2) * fade;
       }
 
       posAttr.needsUpdate = true;
@@ -3747,31 +3815,61 @@ export class ChristmasSceneController {
     }
   }
 
+  /**
+   * Đom đóm / hạt bụi phép thuật màu vàng ấm bay chậm rãi quanh cây thông, lò sưởi và người tuyết
+   */
   _buildMagicSparkles() {
-    const count = 130;
+    const count = 150;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     this.magicMeta = [];
 
     for (let i = 0; i < count; i++) {
-      const radius = 1.6 + Math.random() * 4.8;
-      const angle = Math.random() * Math.PI * 2;
-      const y = 0.4 + Math.random() * 6.5;
+      let centerX = 0;
+      let centerZ = 0;
+      let minR = 1.6;
+      let spanR = 4.6;
+      let maxY = 6.8;
 
-      positions[i * 3] = Math.cos(angle) * radius;
+      if (i >= 100 && i < 126) {
+        // Cụm đom đóm quanh lò sưởi mini (-3.35, 1.35)
+        centerX = -3.35;
+        centerZ = 1.35;
+        minR = 0.8;
+        spanR = 1.7;
+        maxY = 3.2;
+      } else if (i >= 126) {
+        // Cụm đom đóm quanh người tuyết (3.05, 1.35)
+        centerX = 3.05;
+        centerZ = 1.35;
+        minR = 0.7;
+        spanR = 1.5;
+        maxY = 3.3;
+      }
+
+      const radius = minR + Math.random() * spanR;
+      const angle = Math.random() * Math.PI * 2;
+      const y = 0.35 + Math.random() * maxY;
+
+      positions[i * 3] = centerX + Math.cos(angle) * radius;
       positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = Math.sin(angle) * radius;
+      positions[i * 3 + 2] = centerZ + Math.sin(angle) * radius;
 
       colors[i * 3] = 1.0;
       colors[i * 3 + 1] = 0.86;
       colors[i * 3 + 2] = 0.4;
 
       this.magicMeta.push({
+        centerX,
+        centerZ,
+        minR,
+        spanR,
+        maxY,
         radius,
         angle,
         y,
-        angularSpeed: (0.12 + Math.random() * 0.22) * (Math.random() > 0.5 ? 1 : -1),
-        riseSpeed: 0.16 + Math.random() * 0.24,
+        angularSpeed: (0.12 + Math.random() * 0.2) * (Math.random() > 0.5 ? 1 : -1),
+        riseSpeed: 0.14 + Math.random() * 0.2,
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -3783,11 +3881,11 @@ export class ChristmasSceneController {
     this.magicSparkles = new THREE.Points(
       geo,
       new THREE.PointsMaterial({
-        size: 0.28,
+        size: 0.26,
         map: createSparkleTexture(),
         vertexColors: true,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.88,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
@@ -4084,12 +4182,20 @@ export class ChristmasSceneController {
       this.streetLamp.lampGlow.scale.set(1.9 * lampPulse, 1.9 * lampPulse, 1);
     }
 
-    // Ngôi sao vàng đỉnh cây
+    // Ngôi sao vàng đỉnh cây & vòng sáng hào quang mảnh quanh sao + mặt trăng
     if (this.topStar) {
       this.topStar.rotation.y = elapsed * 0.65;
       const pulse = 1 + Math.sin(elapsed * 2.8) * 0.08;
       this.starGlow.scale.set(2.15 * pulse, 2.15 * pulse, 1);
+      if (this.starHaloRing) {
+        const ringPulse = 1 + Math.sin(elapsed * 2.2) * 0.07;
+        this.starHaloRing.scale.set(1.75 * ringPulse, 1.75 * ringPulse, 1);
+      }
       this.starLight.intensity = 1.55 + Math.sin(elapsed * 2.8) * 0.25;
+    }
+    if (this.moonHaloRing) {
+      const moonRingPulse = 1 + Math.sin(elapsed * 1.4) * 0.04;
+      this.moonHaloRing.scale.set(7.4 * moonRingPulse, 7.4 * moonRingPulse, 1);
     }
 
     // Dây đèn LED đổi màu mềm mại, sắc nét không bị nhòe trắng
@@ -4172,7 +4278,7 @@ export class ChristmasSceneController {
       p.mat.opacity = fadeIn * fadeOut * 0.42;
     }
 
-    // Hạt bụi vàng phép thuật bay lơ lửng quanh cây thông
+    // Đom đóm / hạt bụi vàng phép thuật bay chậm rãi quanh cây thông, lò sưởi & người tuyết
     if (this.magicSparkles) {
       const posAttr = this.magicSparkles.geometry.attributes.position;
       const colAttr = this.magicSparkles.geometry.attributes.color;
@@ -4183,16 +4289,16 @@ export class ChristmasSceneController {
         const m = this.magicMeta[i];
         m.angle += m.angularSpeed * delta;
         m.y += m.riseSpeed * delta;
-        if (m.y > 7.2) {
+        if (m.y > m.maxY) {
           m.y = 0.35;
-          m.radius = 1.6 + Math.random() * 4.8;
+          m.radius = m.minR + Math.random() * m.spanR;
         }
-        const wobbleR = m.radius + Math.sin(elapsed * 1.2 + m.phase) * 0.25;
-        pArr[i * 3] = Math.cos(m.angle) * wobbleR;
+        const wobbleR = m.radius + Math.sin(elapsed * 1.1 + m.phase) * 0.2;
+        pArr[i * 3] = m.centerX + Math.cos(m.angle) * wobbleR;
         pArr[i * 3 + 1] = m.y;
-        pArr[i * 3 + 2] = Math.sin(m.angle) * wobbleR;
+        pArr[i * 3 + 2] = m.centerZ + Math.sin(m.angle) * wobbleR;
 
-        const glow = 0.45 + 0.55 * Math.sin(elapsed * 3.1 + m.phase);
+        const glow = 0.42 + 0.58 * Math.sin(elapsed * 2.8 + m.phase);
         cArr[i * 3] = 1.0 * glow;
         cArr[i * 3 + 1] = 0.86 * glow;
         cArr[i * 3 + 2] = 0.38 * glow;
